@@ -24,7 +24,9 @@
 - Sections that have nothing in them, or that don't work yet, are not shown.
 
 ## Releases
-- Actions tab, "Build image", Run workflow: builds the `edge` tag. Publishing a release tagged `v0.1` builds `0.1` and `latest`. The tag must match `package.json` (`0.1.0`).
+- Actions tab, "Build image", Run workflow. Tick "Publish" to release: it tests, builds `latest` and the version, then creates the tag and release with the notes from `CHANGELOG.md`. Unticked builds the `edge` test image.
+- Before a release, set the version in `package.json` (`0.2.0` means 0.2) and add its notes to `CHANGELOG.md`.
+- Claude sessions can't create releases directly, so they start this workflow. The owner approved that, only when they ask for a release.
 - After changing a dependency run `npm run licenses`.
 
 ## Open issues
