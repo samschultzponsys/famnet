@@ -76,7 +76,7 @@ These are my defaults. Apply each one only where it fits the project type (e.g. 
 - Stack: TypeScript on Node (run directly, no server build step), Fastify, Svelte + Vite. Electron client from Phase 2.
 - Host: Cheetah
 - Bind storage path: /mnt/nvme2tbadata/dockerstatic/famnet-1
-- License override (if any): none. Apache-2.0 for our code. GPL components ship in the image as separate, unmodified programs (SPEC.md section 13).
+- License override (if any): all rights reserved (see LICENSE). No open-source license for our code. GPL components ship in the image as separate, unmodified programs (SPEC.md section 13).
 - DB override (if any): none (SQLite)
 - Other overrides:
   - Kid sign-in uses enrolled devices and profiles. Local/OIDC/passkey login applies to parents only.

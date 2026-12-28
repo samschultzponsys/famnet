@@ -37,7 +37,7 @@
 ## Releases
 - Actions tab, "Build image", Run workflow. Tick "Publish" to release: it tests, builds `latest` and the version, then creates the tag and release with the notes from `CHANGELOG.md`. Unticked builds the `edge` test image.
 - Before a release, set the version in `package.json` (`0.2.0` means 0.2) and add its notes to `CHANGELOG.md`.
-- Claude sessions can't create releases directly, so they start this workflow. The owner approved that, only when they ask for a release.
+- Claude sessions can't create releases directly, so they start this workflow. The owner approved that, and new versions don't need asking first (December 2026).
 - After changing a dependency run `npm run licenses`.
 
 ## Open issues
