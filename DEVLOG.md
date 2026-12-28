@@ -1,23 +1,34 @@
 # Devlog
 
 ## Current state
-- Phase 0 is done: see `docs/phase-0.md`. Phase 1 has not started and waits for the answers below.
-- `spikes/phase-0/` is throwaway. The parts worth carrying over are `client/filter.cjs` (and its tests), the storage shim in `famnet.js`, and the content CSP in `server.js`.
+- Phase 0 is done: `docs/phase-0.md`. `spikes/phase-0/` is throwaway, except `client/filter.cjs` and its tests, which Phase 2's client should reuse.
+- Phase 1 is built and tested. Next is Phase 2 (SPEC.md section 15). No GitHub issues are linked yet.
+
+## Map
+- `server/` runs as TypeScript directly in Node, no build. `app.ts` holds the gate that every request passes; `time.ts` screen time; `content.ts` scanning and who may see what; `live.ts` WebSockets.
+- `shared/groups.ts` is the only place that knows what an age group means.
+- `web/` has three pages: `portal` (kids), `admin`, `enroll`. Looks are tokens in `portal/looks.css`; layout per look is in `portal/Portal.svelte`; words per age in `portal/copy.ts`. The sky in `lib/Scene.svelte` is also the clock.
+- `content/` has the built-in items. They are approved on arrival; anything in `/data/content` waits for a parent.
+- Tests: `test/*.test.ts` drive the server with a fake clock. `test/e2e/` drives real Chrome through the Phase 1 "done when" list, a passkey and a test OIDC provider.
 
 ## Decisions
-- Kid profiles require a real birthday, entered by a parent (owner). This replaced "store the age group, not a birth date" in the spec. Age suggests a group; groups hold base settings that can be tweaked per kid.
-- Permanent UI must be very polished, and its childishness follows the age group (owner).
-- No second content hostname: the sandboxed iframe is enough.
-- Read aloud will use server-made audio files, not browser speech.
+- Real birthday per profile, parents only. Age suggests a group and never moves a kid by itself. Changed settings survive a move.
+- Deny by default. Kid pages need an enrolled device, a signed-in profile and time left. Content links are signed, tied to the session and checked on every request, so revoking works mid-game.
+- Content runs in a sandboxed frame with an opaque origin and no network. No second hostname. The portal drives navigation, because frame history doesn't survive a refresh.
+- A request that comes through a proxy FamNet doesn't trust counts as outside the home.
+- Minutes are charged once per kid, however many devices are open. The server's clock and `TZ` decide.
+- Remote Admin is a switch, off by default (owner).
+- GPL players may ship in the image as separate, unmodified programs, each in the phase that needs it (owner).
+- Laptops keep their normal desktop. The client gets startup, fullscreen and locked options, off by default (owner).
+- Read aloud will use audio files made on the server.
+- Sections that have nothing in them, or that don't work yet, are not shown.
 
-## Waiting on the owner
-- Final age groups.
-- `CLAUDE.md` Project Notes edit.
-- License question (SPEC.md section 17). `LICENSE` and `NOTICE` are held back until it is answered.
-- Kids' laptops: FamNet only, or next to a normal desktop?
-- Admin from outside the home by default?
+## Releases
+- Actions tab, "Build image", Run workflow: builds the `edge` tag. Publishing a release tagged `v0.1` builds `0.1` and `latest`. The tag must match `package.json` (`0.1.0`).
+- After changing a dependency run `npm run licenses`.
 
 ## Open issues
 - DirPlayer is not proven with a real game.
-- Kiosk session not tested on real hardware or Bazzite/Atomic.
 - English Wikipedia for Schools only exists as a 2018 archive copy.
+- The browser version can't lock a device down. That is the Phase 2 client.
+- Not tested on real phones, foldables or tablets, only at their sizes in Chrome.

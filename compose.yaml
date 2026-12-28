@@ -1,0 +1,17 @@
+services:
+  famnet:
+    image: ghcr.io/samschultzponsys/famnet:latest
+    container_name: famnet-1
+    restart: unless-stopped
+    environment:
+      PUID: "99"
+      PGID: "100"
+      TZ: "America/Chicago"
+    volumes:
+      - /mnt/nvme2tbadata/dockerstatic/famnet-1:/data
+    networks:
+      - customnetex
+
+networks:
+  customnetex:
+    external: true

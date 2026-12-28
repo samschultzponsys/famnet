@@ -33,6 +33,7 @@ export class Db {
     fs.mkdirSync(path.dirname(this.file), { recursive: true });
     this.#cache.clear();
     this.#sql = new DatabaseSync(this.file);
+    fs.chmodSync(this.file, 0o600);
     this.#sql.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
     const { user_version: at } = this.get<{ user_version: number }>('PRAGMA user_version')!;
     if (at > MIGRATIONS.length) throw new Error('This database was made by a newer version of FamNet.');

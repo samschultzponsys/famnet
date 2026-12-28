@@ -10,9 +10,10 @@
   "scripts": {
     "start": "node server/main.ts",
     "build": "vite build",
+    "licenses": "node docker/third-party.ts",
     "typecheck": "tsc --noEmit && svelte-check --tsconfig web/tsconfig.json --threshold error",
     "test": "node --test --test-reporter=spec 'test/*.test.ts'",
-    "e2e": "node test/e2e.ts"
+    "e2e": "vite build --logLevel error && node --test --test-reporter=spec 'test/e2e/*.test.ts'"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.6",
@@ -40,6 +41,7 @@
     "@types/yauzl": "^3.4.0",
     "@types/yazl": "^3.3.1",
     "oidc-provider": "^9.16.4",
+    "playwright-core": "^1.63.0",
     "svelte": "^5.63.0",
     "svelte-check": "^4.8.2",
     "typescript": "^7.1.2",
