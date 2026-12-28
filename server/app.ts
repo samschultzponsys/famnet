@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
+import Fastify, { LogController, type FastifyReply, type FastifyRequest } from 'fastify';
 import cookie from '@fastify/cookie';
 import websocket from '@fastify/websocket';
 import multipart from '@fastify/multipart';
@@ -45,7 +45,7 @@ export async function createApp(o: Options) {
       // Addresses can hold content signatures, so log only the first part of the path. Never headers or bodies.
       serializers: { req: (r) => ({ method: r.method, path: r.url?.split('?')[0].replace(/^\/c\/[^/]+/, '/c/-') }), res: (r) => ({ status: r.statusCode }) },
     },
-    disableRequestLogging: true, // problems are still logged
+    logController: new LogController({ disableRequestLogging: true }), // problems are still logged
     trustProxy: (ip: string) => inList(ip, settings.get('trustedProxies')),
     bodyLimit: 1024 * 1024,
   });

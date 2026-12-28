@@ -24,7 +24,7 @@ test('parents can use single sign-on after linking it, and /login still shows th
   await p.goto('/admin#/settings'); await p.getByLabel('Issuer URL').fill(issuer); await p.getByLabel('Client ID').fill('famnet'); await p.getByLabel('Client secret').fill('test-secret'); await p.getByLabel('Button name').fill('Home SSO'); await p.getByRole('button', { name: 'Save single sign-on' }).click();
   await p.getByRole('link', { name: 'Link your account' }).click(); await signIn('parent-one'); await p.getByText('Linked to your account.').waitFor();
   await p.getByText('Go straight to the provider').click(); await p.getByText('Saved.').waitFor();
-  await p.getByRole('button', { name: /Sign out/ }).first().click(); await p.getByLabel('Username').waitFor(); // /login never redirects
+  await p.getByRole('button', { name: /Sign out/ }).first().click(); await p.getByRole('heading', { name: 'Parent sign-in' }).waitFor(); // /login never redirects
   await p.goto('/admin'); await p.getByRole('heading', { name: 'Overview' }).waitFor(); // straight to the provider and back
 
   const q = await w.open(); await q.goto('/login'); await q.getByRole('link', { name: 'Home SSO' }).click();
