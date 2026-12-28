@@ -11,7 +11,8 @@ build({ targets: Platform.LINUX.createTarget(['rpm', 'deb']), publish: 'never', 
   // Switches Electron's own back doors off: no running as Node, no debugger, no other code than ours.
   electronFuses: { runAsNode: false, enableNodeOptionsEnvironmentVariable: false, enableNodeCliInspectArguments: false, onlyLoadAppFromAsar: true, enableCookieEncryption: false },
   linux: { syncDesktopName: true, executableName: 'famnet', category: 'Education', icon: 'build/icons', maintainer: 'samschultzponsys', synopsis: "Your family's FamNet, and nothing else", desktop: { entry: { Name: 'FamNet', StartupWMClass: 'famnet', Keywords: 'kids;family;' } } },
-  rpm: { artifactName: `famnet-${short}.x86_64.rpm`, afterInstall: post, afterRemove: gone, fpm: ['--rpm-compression', 'xzmt', '--rpm-compression-level', '4', '--rpm-tag', 'Recommends: cage', '--rpm-tag', 'Recommends: speech-dispatcher'] },
+  // Without _build_id_links, two apps made with the same Electron can't both be installed on Fedora.
+  rpm: { artifactName: `famnet-${short}.x86_64.rpm`, afterInstall: post, afterRemove: gone, fpm: ['--rpm-compression', 'xzmt', '--rpm-compression-level', '4', '--rpm-rpmbuild-define', '_build_id_links none', '--rpm-tag', 'Recommends: cage', '--rpm-tag', 'Recommends: speech-dispatcher'] },
   deb: { artifactName: `famnet_${short}_amd64.deb`, afterInstall: post, afterRemove: gone, recommends: ['cage', 'speech-dispatcher'] },
 } }).then((made) => {
   const files = {}; for (const f of made.filter((x) => /\.(rpm|deb)$/.test(x))) { const b = fs.readFileSync(f); files[path.basename(f)] = { sha256: crypto.createHash('sha256').update(b).digest('hex'), size: b.length }; }

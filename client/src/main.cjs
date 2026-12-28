@@ -11,7 +11,7 @@ const isLocked = () => SESSION || !!store.get().options?.locked;
 // Under Wayland a program can't keep itself in front. In locked mode, go through X11, where it can.
 const viaX11 = !SESSION && isLocked() && process.env.WAYLAND_DISPLAY && process.env.DISPLAY && !app.commandLine.hasSwitch('ozone-platform');
 if (viaX11) { app.relaunch({ args: [...process.argv.slice(1), '--ozone-platform=x11'] }); app.exit(0); }
-if (!viaX11 && !app.requestSingleInstanceLock()) app.exit(0);
+if (!viaX11 && !app.requestSingleInstanceLock()) app.exit(SESSION ? 75 : 0); // in the locked session 0 would mean "a parent signed out", so try again instead
 
 app.enableSandbox(); Menu.setApplicationMenu(null);
 // A second lock below the request filter. It covers what the filter never sees: DNS prefetch, preconnect and WebRTC.
