@@ -2,7 +2,7 @@
 
 A self-hosted, private internet for a family's kids, ages 3 to 16. One small server holds the sites, games and tools. Kids' devices see what you approved and nothing else on FamNet.
 
-**Status:** 0.1. The server, the kids' portal and the parents' Admin work. The locked-down apps for laptops and Android come later, so for now a device uses a normal browser, which FamNet can't stop from opening other sites. Admin labels those devices.
+**Status:** 0.2. The server, the kids' portal, the parents' Admin and the Linux laptop app work. Windows and Android apps come later. A device that uses a normal browser can still open other sites, and Admin labels those.
 
 ## What it does
 
@@ -10,12 +10,16 @@ A self-hosted, private internet for a family's kids, ages 3 to 16. One small ser
 - **Screen time.** Minutes a day, open hours, and limits for a section. One clock follows the kid across devices. Add time, pause everyone or end the day from Admin.
 - **Devices.** Nothing shows until you add the device with a one-time code or QR code. Removing one cuts it off immediately.
 - **Content.** Drop in a folder or upload a zip. Kids see it after you approve it. Allow or block single items for each kid.
+- **Library.** Whole books and sites from [Kiwix](https://kiwix.org), such as Vikidia, the encyclopedia for children, kept on your server and searchable. You pick them in Admin, see the size first, and choose who can read them.
+- **My Stuff.** Kids keep what they make in the Studio, next to their favorites. Anything they delete can be brought back for 30 days.
+- **Three things to try**, new each day, from what that kid is allowed to see.
+- **Laptop app** for Fedora and Debian, with options to open at startup, go fullscreen and lock. See [docs/laptops.md](docs/laptops.md).
 - **Address bar.** Names like `sand.fam`, plus search. Nothing leads outside.
 - **Saves** are kept on the server and follow the kid to every device.
 - **Parents** sign in with a password, a passkey or single sign-on (OIDC). Admin works from the home network only, unless you turn on remote access.
 - **Backups** every day, with restore.
 
-It comes with three small original items: Bubble Pop, Mirror Paint and Falling Sand.
+It comes with 13 original items. **Studio:** Doodle Desk, Mirror Paint, Pixel Pad, Flipbook, Tune Garden. **Museum:** Planet Walk, Deep Dive, Falling Sand. **Arcade:** Bubble Pop, Cloud Hop, Pairs, Star Strings, Type Rocket.
 
 ## Install
 
@@ -69,7 +73,7 @@ Everything is in Admin, under Settings. An environment variable wins over Admin,
 | `BACKUP_KEEP` | Daily backups to keep | `14` |
 | `LOG_LEVEL` | `debug`, `info`, `warn` or `error` | `info` |
 
-FamNet contacts nothing on the internet by itself. The update check is off until you turn it on.
+FamNet contacts nothing on the internet by itself. The update check is off until you turn it on, Kiwix is asked only when you search for or download a book, and GitHub only when you download the laptop app.
 
 ## Add your own content
 
@@ -88,18 +92,20 @@ Put a folder in `/data/content`, or zip it and upload it in Admin. It needs a `m
 }
 ```
 
-`thumb`, `description`, `address` (a `.fam` name) and `tags` are optional. All fields are in [shared/manifest.schema.json](shared/manifest.schema.json). Each item runs in a sandbox: it can't reach the network, FamNet or other items. Normal `localStorage` works and is saved for each kid. Pages can also use `famnet.save(key, value)`, `famnet.load(key)`, `famnet.getTheme()` and `famnet.onPause(fn)`.
+`thumb`, `description`, `address` (a `.fam` name) and `tags` are optional. All fields are in [shared/manifest.schema.json](shared/manifest.schema.json). Each item runs in a sandbox: it can't reach the network, FamNet or other items. Normal `localStorage` works and is saved for each kid. Pages can also use `famnet.save(key, value)`, `famnet.load(key)`, `famnet.getTheme()`, `famnet.onPause(fn)` and `famnet.saveImage(canvas, { title, slot })`, which puts a picture in My Stuff.
+
+Books work too: copy `.zim` files into `/data/zim`.
 
 Only add games and art you have the right to use.
 
 ## Backups and updates
 
-Backups are in `/data/backups`. They hold profiles, settings, devices, screen time and saves. Copy `/data/content` yourself.
+Backups are in `/data/backups`. They hold profiles, settings, devices, screen time and saves. Copy `/data/content`, `/data/zim` and `/data/creations` (the pictures in My Stuff) yourself.
 
 To update, pull the new image and recreate the container. Admin shows a dot on the version number when an update is out, if you turned the check on.
 
 ## Development
 
-Node 24. `npm ci`, `npm run build`, `npm start`. Checks: `npm run typecheck`, `npm test`, `npm run e2e` (needs Chrome).
+Node 24. `npm ci`, `npm run build`, `npm start`. Checks: `npm run typecheck`, `npm test`, `npm run e2e` (needs Chrome). The laptop app is in `client/`: `npm ci`, `npm test`, `npm run dist`. Its window tests need a display and can't run as root.
 
 [SPEC.md](SPEC.md) is the plan, [DEVLOG.md](DEVLOG.md) the working notes. **FamNet is not open source.** All rights reserved: no one may copy, use, change, share or sell it without written permission. See [LICENSE](LICENSE). Third-party parts are listed in [THIRD-PARTY.md](THIRD-PARTY.md).

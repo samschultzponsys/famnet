@@ -9,3 +9,9 @@ spikes/phase-0/samples/
 *.wav
 *.zim
 *.dcr
+# Copied into the laptop app when it is built
+client/CHANGELOG.md
+client/LICENSE
+client/src/shell/font.woff2
+client/src/shell/font-license.txt
+app-files.json

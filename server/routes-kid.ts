@@ -3,8 +3,9 @@ import { checkSecret, sha, token } from './crypto.ts';
 import { UserError, type Item } from './content.ts';
 import { dayOf, settingsOf, type Profile } from './time.ts';
 import { discover } from './discover.ts';
+import fs from 'node:fs';
 import { REPO, VERSION } from './app.ts';
-import { APP_FILES, cleanOptions } from './laptop.ts';
+import { APP_FILES, cleanOptions, sendPackage } from './laptop.ts';
 import { ACCENTS } from '../shared/avatars.ts';
 
 const SAVE = { value: 256 * 1024, keys: 500, total: 20 * 1024 * 1024 };
@@ -14,12 +15,14 @@ export function kidRoutes(ctx: Ctx) {
 
   // --- picking who you are, on an enrolled device
   /** The laptop app asks this now and then. It keeps the answer, so it still works with no network. */
+  const NOTES = (() => { try { return new RegExp(`^## ${VERSION.replace('.', '\\.')}\\b[^\\n]*\\n([\\s\\S]*?)(?=^## |$(?![\\s\\S]))`, 'm').exec(fs.readFileSync(new URL('../CHANGELOG.md', import.meta.url), 'utf8'))?.[1].trim().slice(0, 8000) ?? ''; } catch { return ''; } })();
   app.get('/api/device/app', (req) => {
     const v = String(req.headers['x-famnet-app'] ?? ''), d = req.device!;
     if (/^\d+\.\d+ [a-z]{1,10}$/.test(v)) db.run('UPDATE devices SET client = ? WHERE id = ? AND client IS NOT ?', v, d.id, v);
     const row = db.get<{ options: string }>('SELECT options FROM devices WHERE id = ?', d.id)!;
-    return { name: d.name, options: cleanOptions(JSON.parse(row.options)), pin: settings.raw('appPin') ?? null, sites: [], update: APP_FILES ? { version: VERSION, repo: REPO, files: APP_FILES } : null };
+    return { name: d.name, options: cleanOptions(JSON.parse(row.options)), pin: settings.raw('appPin') ?? null, sites: [], update: APP_FILES ? { version: VERSION, notes: NOTES, files: APP_FILES } : null };
   });
+  app.get<{ Params: { name: string } }>('/api/device/app/package/:name', (req, reply) => (req.device!.kind === 'client' ? sendPackage(reply, REPO, VERSION, req.params.name, settings.get('githubToken')) : reply.code(404).send({ error: 'Not found.' })));
   app.get('/api/device/profiles', (req) => ({
     device: req.device!.name, app: req.device!.kind === 'client',
     profiles: db.all<Profile>('SELECT p.* FROM profiles p JOIN device_profiles d ON d.profile_id = p.id WHERE d.device_id = ? ORDER BY p.birthday DESC', req.device!.id)

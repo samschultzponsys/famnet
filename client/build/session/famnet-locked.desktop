@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=FamNet (locked)
+Comment=Only FamNet, until a parent types the PIN
+Exec=/usr/bin/famnet-session
+TryExec=cage
+Type=Application
+DesktopNames=FamNet

@@ -5,4 +5,5 @@ FamNet is not open source. No one may copy, use, change, share or sell it
 without written permission. See LICENSE.
 
 FamNet ships with software and fonts made by others. They keep their own
-licenses, listed in THIRD-PARTY.md.
+licenses, listed in THIRD-PARTY.md. Kiwix ships as a separate, unmodified
+program under the GPL. Its source links are in docker/licenses.

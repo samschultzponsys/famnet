@@ -1,6 +1,8 @@
 # Third-party software
 
-FamNet's own code is not open source: see LICENSE. The parts listed here belong to others and keep their own licenses. These packages and fonts ship with it. Full license texts are in each package under `node_modules` in the image. The image is built on Alpine Linux and includes Node.js (MIT), libstdc++ (GPL-3.0 with the GCC Runtime Library Exception) and su-exec (MIT).
+FamNet's own code is not open source: see LICENSE. The parts listed here belong to others and keep their own licenses. These packages and fonts ship with it. Full license texts are in each package under `node_modules` in the image. The image is built on Alpine Linux and includes Node.js (MIT), libstdc++ (GPL-3.0 with the GCC Runtime Library Exception) and su-exec (MIT). It also ships kiwix-serve and kiwix-manage from Kiwix (GPL-3.0-or-later) as separate, unmodified programs. Their license and source links are in `docker/licenses`.
+
+The laptop app is built with Electron (MIT) and Chromium. Their license texts are installed with it, in `/opt/FamNet`.
 
 | Name | Version | License |
 |---|---|---|

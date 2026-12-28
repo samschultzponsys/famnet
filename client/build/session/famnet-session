@@ -1,0 +1,18 @@
+#!/bin/sh
+# The "FamNet (locked)" choice on the login screen. cage shows one program and nothing else: no desktop, no shortcuts.
+# The app leaves with 0 only after the parent PIN. Anything else, a crash of the app or of cage, or a planned restart, brings it straight back.
+result="${XDG_RUNTIME_DIR:-/tmp}/famnet-session.$PPID"
+if [ "$1" = inside ]; then
+  /opt/FamNet/famnet --ozone-platform=wayland --locked; echo $? > "$2"; exit 0
+fi
+quick=0
+while :; do
+  rm -f "$result"; began=$(date +%s)
+  cage -d -- "$0" inside "$result"
+  code=$(cat "$result" 2>/dev/null || echo crash); rm -f "$result"
+  [ "$code" = 0 ] && exit 0
+  # Five crashes in a row, each within ten seconds, means it can't run here. Go back to the login screen.
+  if [ "$code" != 75 ] && [ $(($(date +%s) - began)) -lt 10 ]; then quick=$((quick + 1)); else quick=0; fi
+  [ "$quick" -ge 5 ] && exit 1
+  sleep 1
+done

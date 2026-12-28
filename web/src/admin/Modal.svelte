@@ -8,6 +8,6 @@
   <div class="body">{@render children()}</div>{#if foot}<footer>{@render foot()}</footer>{/if}
 </dialog>
 <style>
-  dialog { border: 0; padding: 0; width: min(520px, calc(100vw - 24px)); max-height: min(860px, calc(100dvh - 24px)); border-radius: 18px; background: var(--card); color: var(--ink); box-shadow: 0 24px 80px rgb(0 0 0 / .35); overflow: hidden } dialog[open] { display: flex; flex-direction: column; animation: in .18s ease-out } .wide { width: min(780px, calc(100vw - 24px)) } dialog::backdrop { background: rgb(8 20 26 / .5) }
+  dialog { outline: none; border: 0; padding: 0; width: min(520px, calc(100vw - 24px)); max-height: min(860px, calc(100dvh - 24px)); border-radius: 18px; background: var(--card); color: var(--ink); box-shadow: 0 24px 80px rgb(0 0 0 / .35); overflow: hidden } dialog[open] { display: flex; flex-direction: column; animation: in .18s ease-out } .wide { width: min(780px, calc(100vw - 24px)) } dialog::backdrop { background: rgb(8 20 26 / .5) }
   header { display: flex; justify-content: space-between; align-items: center; padding: 14px 12px 12px 22px; border-bottom: 1px solid var(--line) } .body { padding: 20px 22px; overflow: auto; flex: 1 } footer { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; padding: 14px 22px; border-top: 1px solid var(--line) } @keyframes in { from { opacity: 0; translate: 0 12px } }
 </style>

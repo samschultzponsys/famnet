@@ -10,7 +10,7 @@ import { UserError, type ContentOverrides } from './content.ts';
 import { cleanCode, hashSecret, sha, shortCode, token } from './crypto.ts';
 import { originOf, whereFrom } from './net.ts';
 import { dayOf, settingsOf, type Profile } from './time.ts';
-import { APP_FILES, cleanOptions, releaseUrl, type DeviceOptions } from './laptop.ts';
+import { APP_FILES, cleanOptions, type DeviceOptions, sendPackage } from './laptop.ts';
 import { checkPassword } from './routes-public.ts';
 
 const minutes = { type: 'integer', minimum: 0, maximum: 1440 };
@@ -116,7 +116,8 @@ export function adminRoutes(ctx: Ctx, sendFile: SendFile) {
   });
 
   // --- the laptop app
-  app.get('/api/admin/app', () => ({ pinSet: !!settings.raw('appPin'), version: VERSION, files: APP_FILES ? Object.keys(APP_FILES).map((name) => ({ name, url: releaseUrl(REPO, VERSION, name) })) : null, releases: `https://github.com/${REPO}/releases/latest` }));
+  app.get<{ Params: { name: string } }>('/api/admin/app/package/:name', (req, reply) => sendPackage(reply, REPO, VERSION, req.params.name, settings.get('githubToken')));
+  app.get('/api/admin/app', () => ({ pinSet: !!settings.raw('appPin'), version: VERSION, files: APP_FILES ? Object.keys(APP_FILES).map((name) => ({ name, url: `/api/admin/app/package/${name}` })) : null, releases: `https://github.com/${REPO}/releases/latest` }));
   app.put<{ Body: { pin: string } }>('/api/admin/app/pin', { schema: { body: { type: 'object', required: ['pin'], additionalProperties: false, properties: { pin: { type: 'string', maxLength: 20 } } } } }, async (req) => {
     if (!/^\d{6,12}$/.test(req.body.pin)) throw new UserError('Use 6 to 12 numbers.');
     if (/^(\d)\1+$/.test(req.body.pin) || '01234567890123456789'.includes(req.body.pin) || '98765432109876543210'.includes(req.body.pin)) throw new UserError('That one is too easy to guess.');

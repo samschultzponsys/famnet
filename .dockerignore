@@ -12,3 +12,5 @@
 !web
 !content
 !docker/entrypoint.sh
+!docker/licenses
+!app-files.json

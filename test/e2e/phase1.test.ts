@@ -30,11 +30,11 @@ test('a parent sets up two kids, and everything Phase 1 promises holds in a real
 
   await t.test('each kid sees different content', async () => {
     await a.getByRole('button', { name: 'Pip' }).click(); await a.locator('.card').first().waitFor();
-    assert.deepEqual((await titles(a)).sort(), ['Bubble Pop', 'Mirror Paint']); assert.equal(await a.getByRole('search').count(), 0, 'no address bar at this age');
+    const pip = await titles(a); assert.ok(pip.includes('Bubble Pop') && pip.includes('Mirror Paint') && !pip.includes('Falling Sand') && !pip.includes('Type Rocket'), String(pip)); assert.equal(await a.getByRole('search').count(), 0, 'no address bar at this age');
     await a.getByRole('button', { name: /Pip, menu/ }).click(); await a.getByRole('button', { name: 'Someone else' }).click();
     await pin(a, '1111'); await a.getByText(/didn't|doesn't|not right|try again/i).first().waitFor();
     await a.getByRole('button', { name: 'Go back' }).click(); await a.waitForTimeout(1200); await pin(a, '2468'); await a.locator('.card').first().waitFor();
-    assert.deepEqual((await titles(a)).sort(), ['Falling Sand', 'Mirror Paint']);
+    const max = await titles(a); assert.ok(max.includes('Falling Sand') && max.includes('Mirror Paint') && !max.includes('Bubble Pop'), String(max));
   });
 
   await t.test('the address bar opens .fam names, and saves follow the kid to another device', async () => {
@@ -43,7 +43,7 @@ test('a parent sets up two kids, and everything Phase 1 promises holds in a real
     await a.mouse.move(640, 300); await a.mouse.down(); await a.mouse.move(760, 380, { steps: 8 }); await a.mouse.up();
     const count = (p: Page) => p.frames().at(-1)!.evaluate('lines.length'); assert.equal(await count(a), 1);
     await a.waitForTimeout(4500); // the page saves every 4 s
-    await pin(b, '2468'); await b.locator('.card').first().waitFor(); await b.getByRole('button', { name: /^Mirror Paint/ }).click(); await b.frameLocator('iframe').locator('canvas').waitFor(); await b.waitForTimeout(700); assert.equal(await count(b), 1, 'the picture came along');
+    await pin(b, '2468'); await b.locator('.card').first().waitFor(); await b.getByRole('button', { name: /^Mirror Paint/ }).first().click(); await b.frameLocator('iframe').locator('canvas').waitFor(); await b.waitForTimeout(700); assert.equal(await count(b), 1, 'the picture came along');
     await a.goBack(); await a.locator('.card').first().waitFor(); await a.goForward(); await a.frameLocator('iframe').locator('canvas').waitFor();
     await bar.fill('google.com'); await bar.press('Enter'); await a.getByRole('heading', { name: 'google.com is not on FamNet' }).waitFor();
   });
@@ -63,7 +63,7 @@ test('a parent sets up two kids, and everything Phase 1 promises holds in a real
   });
 
   await t.test('a revoked device loses access at once', async () => {
-    await b.goto('/'); await b.locator('.card').first().waitFor(); await b.getByRole('button', { name: /^Falling Sand/ }).click(); await b.frameLocator('iframe').locator('canvas').waitFor();
+    await b.goto('/'); await b.locator('.card').first().waitFor(); await b.getByRole('button', { name: /^Falling Sand/ }).first().click(); await b.frameLocator('iframe').locator('canvas').waitFor();
     const link = (await b.locator('iframe').getAttribute('src'))!; await admin.goto('/admin#/devices');
     await admin.locator('.dev', { hasText: 'Phone' }).getByRole('button', { name: 'Remove' }).click(); await admin.getByRole('button', { name: 'Remove device' }).click(); const at = Date.now();
     await b.getByLabel('Device code').waitFor(); assert.ok(Date.now() - at < 3000, `took ${Date.now() - at} ms`);

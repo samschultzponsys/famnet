@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2
+
+- FamNet has a logo.
+- **Laptop app** for Fedora, Bazzite, Debian and Ubuntu. It opens FamNet and nothing else. For each laptop you can choose open at startup, fullscreen and locked. Leaving a locked laptop takes the parent PIN.
+- The app also has a parents' screen for Wi-Fi, hotel sign-in pages, updates and changing the server, and a "FamNet (locked)" choice on the login screen.
+- **Library.** Find free books in Admin, see their size, download them to your server and choose who can read them. Kids can search inside them.
+- **Studio:** Doodle Desk, Pixel Pad, Flipbook and Tune Garden join Mirror Paint.
+- **Museum:** Planet Walk and Deep Dive.
+- **Arcade:** Cloud Hop, Pairs, Star Strings and Type Rocket.
+- **My Stuff** keeps what kids make, next to their favorites. Deleted pictures can be brought back for 30 days.
+- Three things to try, new each day.
+- FamNet is now under an all-rights-reserved license.
+
 ## 0.1
 
 The first version you can install.
