@@ -1,0 +1,26 @@
+/* Tokens for the five looks. Components read these; layouts differ in the components themselves. */
+.look { --font: 'Figtree Variable', system-ui, sans-serif; font-family: var(--font); color: var(--ink); min-height: 100dvh; position: relative; --focus: var(--accent) }
+.look.g3, .look.g6 { --font: 'Fredoka Variable', system-ui, sans-serif } .look.g8 { --font: 'Lexend Variable', system-ui, sans-serif }
+
+.g3 { --bg: #dff5ff; --card: #fff; --ink: #203a57; --soft: #55708c; --line: #cfe4f0; --accent: #d9432f; --on: #fff; --r: 36px; --bar: #fff }
+.g3.dark { --bg: #1d3a5f; --card: #2c4673; --ink: #f4f3ff; --soft: #c3cbee; --line: #41598c; --accent: #ffc46b; --on: #2a2140; --bar: #253c66 }
+.g6 { --bg: #17808d; --card: #fff; --ink: #143f4b; --soft: #4c707a; --line: #d3e6e6; --accent: #cf4520; --on: #fff; --r: 26px; --bar: #fff }
+.g6.dark { --bg: #143657; --card: #25466c; --ink: #f1f5ff; --soft: #b9c9e3; --line: #3a5c86; --accent: #ffc26b; --on: #14263d; --bar: #1e3c60 }
+.g8 { --bg: #eaf1f5; --card: #fff; --ink: #12303f; --soft: #4d6775; --line: #d2dfe6; --r: 18px; --bar: #fff }
+.g8.dark { --bg: #101b30; --card: #1c2a47; --ink: #ecf1fa; --soft: #a4b3cf; --line: #2f4067; --r: 18px; --bar: #17233d }
+.g11 { --bg: #f5f6f8; --card: #fff; --ink: #1a1d23; --soft: #5f6672; --line: #e2e5ea; --r: 14px; --bar: #fff }
+.g11.dark { --bg: #17191e; --card: #202329; --ink: #eceef2; --soft: #9ca3b0; --line: #30343d; --bar: #1c1f25 }
+.g14 { --bg: #f7f7f8; --card: #fff; --ink: #17181b; --soft: #62666f; --line: #e3e4e8; --r: 8px; --bar: #fff }
+.g14.dark { --bg: #0f1114; --card: #171a1f; --ink: #e8eaee; --soft: #8f96a3; --line: #262a32; --bar: #13161a }
+
+/* Accents a kid can choose in the three older looks. Two shades each, so text on or beside them stays readable. */
+.a-sky { --accent: #17699f; --on: #fff } .dark.a-sky { --accent: #74c0f4; --on: #0b2233 }
+.a-mint { --accent: #0b7557; --on: #fff } .dark.a-mint { --accent: #63d3ac; --on: #08261c }
+.a-sun { --accent: #8f5c00; --on: #fff } .dark.a-sun { --accent: #f6c453; --on: #2b1f00 }
+.a-coral { --accent: #bd4024; --on: #fff } .dark.a-coral { --accent: #ff9b7f; --on: #351006 }
+.a-pink { --accent: #b3316f; --on: #fff } .dark.a-pink { --accent: #f79ac5; --on: #3a0a22 }
+.a-violet { --accent: #6246c4; --on: #fff } .dark.a-violet { --accent: #b3a1ff; --on: #1b1043 }
+
+/* Section colors: background and drawing. Used on tiles without a picture and on dock buttons. */
+.s-library { --s1: #ffe0a8; --s2: #8a4d00 } .s-arcade { --s1: #ffc9bd; --s2: #a22d16 } .s-studio { --s1: #ffd0e4; --s2: #9c2562 } .s-museum { --s1: #d8d2ff; --s2: #4b38a8 }
+.s-aquarium { --s1: #bfe6fb; --s2: #0f5f8a } .s-pets { --s1: #cdefc6; --s2: #2a6b2a } .s-messages, .s-mystuff, .s-home { --s1: #d5e8ee; --s2: #2c5563 }

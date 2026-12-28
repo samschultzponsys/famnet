@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mirror Paint</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#1a1338;touch-action:none;user-select:none;-webkit-user-select:none;font:600 16px system-ui,sans-serif;color:#fff}
+canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+.tools{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:10px;max-width:calc(100vw - 24px)}
+.set{display:flex;gap:6px;padding:8px;background:#fff;border-radius:22px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+button{width:46px;height:46px;border:0;padding:0;border-radius:15px;background:none;display:grid;place-items:center;cursor:pointer;color:#241a4d}
+button:focus-visible{outline:3px solid #6c55d8;outline-offset:1px}button[aria-pressed=true]{background:#e4defc}.c i{width:28px;height:28px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15);transition:transform .15s}.c[aria-pressed=true] i{transform:scale(1.25)}
+.sz i{border-radius:50%;background:#241a4d}@media(max-width:560px){button{width:42px;height:42px}.set{gap:2px;padding:6px}}
+</style></head><body><canvas aria-label="Drawing area"></canvas>
+<div class="tools"><div class="set" id="col" role="group" aria-label="Color"></div><div class="set" id="n" role="group" aria-label="Mirrors"></div><div class="set" id="sz" role="group" aria-label="Line size"></div>
+<div class="set"><button id="undo" aria-label="Undo"><svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M8 5 4 9l4 4"/><path d="M4 9h10a5.500 5.500 0 0 1 0 11H9"/></svg></button><button id="new" aria-label="Start over"><svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M6 3.500h8L19 8.500V20.500H6z"/><path d="M12.500 11v6M9.500 14h6"/></svg></button></div></div>
+<script>
+const cv = document.querySelector('canvas'), c = cv.getContext('2d'), $ = (i) => document.getElementById(i);
+const COL = ['#ffffff', '#ff7eb0', '#ff8a5c', '#ffd166', '#6ee7b7', '#5cc8ff', '#a78bfa'];
+let s = { col: '#ffd166', n: 6, sz: .012 }, lines = [], undone = null, cur = new Map(), W, H, M, dirty = false;
+const set = (box, vals, key, html, label) => { box.innerHTML = ''; vals.forEach((v, i) => { const b = document.createElement('button'); b.className = key === 'col' ? 'c' : 'sz'; b.innerHTML = html(v, i); b.setAttribute('aria-label', label(v, i)); b.setAttribute('aria-pressed', s[key] === v); b.onclick = () => { s[key] = v; [...box.children].forEach((x) => x.setAttribute('aria-pressed', x === b)); if (key === 'n' && !lines.length) all(); }; box.append(b); }); };
+set($('col'), COL, 'col', (v) => `<i style="background:${v}"></i>`, (v, i) => ['White', 'Pink', 'Orange', 'Yellow', 'Green', 'Blue', 'Purple'][i]);
+set($('n'), [2, 6, 12], 'n', (v) => `<svg width="30" height="30" viewBox="-15 -15 30 30">${Array.from({ length: v }, (_, i) => `<ellipse rx="${v > 6 ? 1.6 : v > 2 ? 2.6 : 5}" ry="5.500" cy="-7.500" fill="#6c55d8" transform="rotate(${i * 360 / v + (v === 2 ? 90 : 0)})"/>`).join('')}</svg>`, (v) => `${v} mirrors`);
+set($('sz'), [.005, .012, .028], 'sz', (v, i) => `<i style="width:${[7, 14, 24][i]}px;height:${[7, 14, 24][i]}px"></i>`, (v, i) => ['Thin line', 'Medium line', 'Thick line'][i]);
+function size() { const d = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; M = Math.min(W, H) / 2; cv.width = W * d; cv.height = H * d; c.setTransform(d, 0, 0, d, W * d / 2, H * d / 2 - 30 * d); all(); }
+function seg(l, i) { const p = l.p, a = p[Math.max(0, i - 1)], b = p[i], z = p[Math.max(0, i - 2)]; c.strokeStyle = l.col; c.lineWidth = l.sz * M * 2; c.lineCap = c.lineJoin = 'round'; for (let k = 0; k < l.n; k++) { c.save(); c.rotate(l.n === 2 ? 0 : (k >> 1) * 4 * Math.PI / l.n); if (k % 2) c.scale(-1, 1); c.scale(M, M); c.lineWidth = l.sz * 2; c.beginPath(); c.moveTo((z[0] + a[0]) / 2, (z[1] + a[1]) / 2); c.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); c.stroke(); c.restore(); } }
+// An empty page shows where the mirrors are, and goes plain with the first stroke.
+function guides() { c.strokeStyle = 'rgba(200,185,255,.3)'; c.lineWidth = 2; c.setLineDash([2, 9]); c.lineCap = 'round'; for (let k = 0; k < s.n; k++) { const a = k * 2 * Math.PI / s.n; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.sin(a) * M * .8, -Math.cos(a) * M * .8); c.stroke(); } c.setLineDash([]); }
+function all() { c.fillStyle = '#1a1338'; c.fillRect(-W, -H, W * 2, H * 2); if (!lines.length) guides(); for (const l of lines) for (let i = 0; i < l.p.length; i++) seg(l, i); }
+const at = (e) => [+((e.clientX - W / 2) / M).toFixed(3), +((e.clientY - H / 2 + 30) / M).toFixed(3)];
+cv.onpointerdown = (e) => { cv.setPointerCapture(e.pointerId); const l = { ...s, p: [at(e)] }; undone = null; lines.push(l); if (lines.length === 1) all(); cur.set(e.pointerId, l); seg(l, 0); };
+cv.onpointermove = (e) => { const l = cur.get(e.pointerId); if (!l) return; for (const x of e.getCoalescedEvents?.() ?? [e]) { const q = at(x), o = l.p[l.p.length - 1]; if (Math.hypot(q[0] - o[0], q[1] - o[1]) > .006) { l.p.push(q); seg(l, l.p.length - 1); } } };
+cv.onpointerup = cv.onpointercancel = (e) => { cur.delete(e.pointerId); dirty = true; };
+$('undo').onclick = () => { if (undone) { lines = undone; undone = null; } else lines.pop(); all(); dirty = true; };
+$('new').onclick = () => { if (!lines.length) return; undone = lines; lines = []; all(); dirty = true; }; // Undo brings it back
+const store = async () => { if (!dirty) return; dirty = false; let keep = lines; while (JSON.stringify(keep).length > 240000) keep = keep.slice(1); try { await famnet.save('picture', keep); } catch { dirty = true; } };
+setInterval(store, 4000); window.famnet?.onPause(store); document.addEventListener('visibilitychange', store);
+addEventListener('resize', size); size();
+window.famnet?.load('picture').then((l) => { if (Array.isArray(l) && !lines.length) { lines = l; all(); } }).catch(() => {});
+</script></body></html>

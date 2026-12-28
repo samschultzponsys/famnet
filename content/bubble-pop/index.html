@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bubble Pop</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#2b8fc4;touch-action:none;user-select:none;-webkit-user-select:none}canvas{display:block;width:100vw;height:100vh;cursor:pointer;outline:0}</style></head>
+<body><canvas tabindex="0" aria-label="Bubbles float up. Tap one to pop it, or press the space bar."></canvas>
+<script>
+const cv = document.querySelector('canvas'), c = cv.getContext('2d'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let W, H, U, bubbles = [], bits = [], fish = [], t = 0, last = 0, spawn = 0, ac;
+const COLORS = [['#ff8a3d', '#ff6b3d'], ['#ffd34f', '#f5a623'], ['#ff7eb0', '#e8548e'], ['#8f7bf0', '#6c55d8'], ['#6ad18b', '#3fae67'], ['#ff6464', '#dc4343']];
+const size = () => { const d = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; U = Math.min(W, H); cv.width = W * d; cv.height = H * d; c.setTransform(d, 0, 0, d, 0, 0); };
+addEventListener('resize', size); size();
+const R = (a, b) => a + Math.random() * (b - a);
+const addFish = (k, x = R(0, W), y = R(H * .25, H * .8)) => fish.push({ k, x, y, dir: Math.random() < .5 ? -1 : 1, v: R(.018, .045), s: R(.045, .075), p: R(0, 9), born: t });
+const bubble = (y = H * 1.12) => bubbles.push({ x: R(.08, .92) * W, y, r: R(.065, .115) * U, v: R(.05, .1) * (calm ? .6 : 1), p: R(0, 9), k: Math.floor(R(0, COLORS.length)), fish: Math.random() < .45 });
+for (let i = 0; i < 6; i++) bubble(R(.2, 1) * H);
+// A soft plop, a little higher for smaller bubbles. Always from a pleasant scale.
+function plop(r) { try { ac ||= new AudioContext(); ac.resume(); const o = ac.createOscillator(), g = ac.createGain(), n = [523, 587, 659, 784, 880][Math.min(4, Math.floor((.115 - r / U) * 100))] || 523; o.frequency.setValueAtTime(n * .6, ac.currentTime); o.frequency.exponentialRampToValueAtTime(n, ac.currentTime + .07); g.gain.setValueAtTime(.18, ac.currentTime); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + .28); o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + .3); } catch {} }
+const keep = () => { try { localStorage.fish = JSON.stringify(fish.slice(-24).map((f) => f.k)); } catch {} };
+try { JSON.parse(localStorage.fish || '[]').forEach((k) => addFish(k)); } catch {}
+function pop(b) { bubbles.splice(bubbles.indexOf(b), 1); plop(b.r); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; bits.push({ x: b.x + Math.cos(a) * b.r, y: b.y + Math.sin(a) * b.r, vx: Math.cos(a) * .22 * U, vy: Math.sin(a) * .22 * U, life: 1 }); } if (b.fish) { addFish(b.k, b.x, b.y); if (fish.length > 24) fish.shift(); keep(); } }
+cv.addEventListener('pointerdown', (e) => { cv.focus(); let best = null; for (const b of bubbles) { const d = Math.hypot(b.x - e.clientX, b.y - e.clientY) - b.r; if (d < U * .04 && (!best || d < best[0])) best = [d, b]; } if (best) pop(best[1]); else fish.forEach((f) => { if (Math.hypot(f.x - e.clientX, f.y - e.clientY) < U * .1) f.dash = 1; }); });
+addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); const b = bubbles.filter((b) => b.y < H * .95).sort((a, b) => a.y - b.y)[0]; if (b && !e.repeat) pop(b); } });
+function drawFish(x, y, s, k, dir, wag) { const [a, d] = COLORS[k]; c.save(); c.translate(x, y); c.scale(-dir * s, s); c.fillStyle = d; c.beginPath(); c.moveTo(.75, 0); c.lineTo(1.35, -.5 + wag); c.lineTo(1.35, .5 + wag); c.fill(); c.fillStyle = a; c.beginPath(); c.moveTo(-1, 0); c.quadraticCurveTo(0, -1.05, .95, 0); c.quadraticCurveTo(0, 1.05, -1, 0); c.fill(); c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = .15; c.beginPath(); c.moveTo(-.12, -.48); c.quadraticCurveTo(.16, 0, -.12, .48); c.stroke(); c.fillStyle = '#fff'; c.beginPath(); c.arc(-.55, -.1, .17, 0, 7); c.fill(); c.fillStyle = '#1f3550'; c.beginPath(); c.arc(-.58, -.1, .1, 0, 7); c.fill(); c.restore(); }
+function weed(x, h, p) { c.strokeStyle = '#2f9d6b'; c.lineWidth = U * .022; c.lineCap = 'round'; c.beginPath(); c.moveTo(x, H); for (let i = 1; i <= 8; i++) c.lineTo(x + Math.sin(t * (calm ? .3 : 1) + p + i * .7) * i * U * .0035, H - h * i / 8); c.stroke(); }
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt;
+  const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#8fe3f0'); g.addColorStop(1, '#2b8fc4'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  c.fillStyle = 'rgba(255,255,255,.09)'; for (let i = 0; i < 4; i++) { const x = W * (.1 + i * .27) + Math.sin(t * .15 + i) * W * .02; c.beginPath(); c.moveTo(x, 0); c.lineTo(x + W * .07, 0); c.lineTo(x - W * .04, H); c.lineTo(x - W * .2, H); c.fill(); }
+  [.05, .09, .13, .84, .9, .96].forEach((x, i) => weed(x * W, H * (.2 + (i % 3) * .07), i * 2));
+  c.fillStyle = '#f3d28b'; c.beginPath(); c.moveTo(0, H); c.lineTo(0, H * .92); c.quadraticCurveTo(W * .3, H * .87, W * .55, H * .92); c.quadraticCurveTo(W * .8, H * .96, W, H * .9); c.lineTo(W, H); c.fill();
+  for (const f of fish) { f.dash = Math.max(0, (f.dash || 0) - dt); f.x += f.dir * f.v * W * dt * (1 + f.dash * 6); if (f.x < -U * .1) f.dir = 1; if (f.x > W + U * .1) f.dir = -1; const grow = Math.min(1, (t - f.born) * 3 + .3); drawFish(f.x, f.y + Math.sin(t + f.p) * U * .012, f.s * U * grow, f.k, f.dir, Math.sin(t * 7 + f.p) * .16); }
+  spawn -= dt; if (spawn < 0 && bubbles.length < 9) { bubble(); spawn = R(.7, 1.6); }
+  for (const b of [...bubbles]) { b.y -= b.v * H * dt; const x = (b.x += Math.sin(t * 1.2 + b.p) * U * .0006), r = b.r * (1 + Math.sin(t * 2 + b.p) * .02); if (b.y < -b.r * 1.2) { bubbles.splice(bubbles.indexOf(b), 1); continue; } if (b.fish) drawFish(x, b.y, r * .5, b.k, Math.sin(t * .6 + b.p) > 0 ? 1 : -1, Math.sin(t * 6 + b.p) * .16); c.fillStyle = 'rgba(255,255,255,.2)'; c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineWidth = U * .007; c.beginPath(); c.arc(x, b.y, r, 0, 7); c.fill(); c.stroke(); c.lineWidth = U * .012; c.lineCap = 'round'; c.beginPath(); c.arc(x, b.y, r * .72, 3.6, 4.4); c.stroke(); }
+  bits = bits.filter((p) => (p.life -= dt * 2.4) > 0); for (const p of bits) { p.x += p.vx * dt; p.y += p.vy * dt; c.fillStyle = `rgba(255,255,255,${p.life})`; c.beginPath(); c.arc(p.x, p.y, U * .011 * p.life + 1, 0, 7); c.fill(); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame((n) => { last = n; frame(n); });
+</script></body></html>

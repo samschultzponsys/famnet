@@ -1,0 +1,54 @@
+{
+  "name": "famnet",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node server/main.ts",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit && svelte-check --tsconfig web/tsconfig.json --threshold error",
+    "test": "node --test --test-reporter=spec 'test/*.test.ts'",
+    "e2e": "node test/e2e.ts"
+  },
+  "dependencies": {
+    "@fastify/cookie": "^11.1.6",
+    "@fastify/multipart": "^10.1.10",
+    "@fastify/send": "^4.2.1",
+    "@fastify/websocket": "^11.3.8",
+    "@simplewebauthn/server": "^14.2.1",
+    "ajv": "^8.21.0",
+    "fastify": "^5.12.10",
+    "ipaddr.js": "^2.5.0",
+    "openid-client": "^6.9.1",
+    "qrcode": "^1.5.4",
+    "yauzl": "^3.4.0"
+  },
+  "devDependencies": {
+    "@fontsource-variable/figtree": "^6.0.0",
+    "@fontsource-variable/fredoka": "^6.0.0",
+    "@fontsource-variable/lexend": "^6.0.1",
+    "@simplewebauthn/browser": "^14.2.0",
+    "@sveltejs/ts-content-mapper": "^0.2.2",
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
+    "@types/node": "^26.6.12",
+    "@types/qrcode": "^1.5.6",
+    "@types/ws": "^8.18.2",
+    "@types/yauzl": "^3.4.0",
+    "@types/yazl": "^3.3.1",
+    "oidc-provider": "^9.16.4",
+    "svelte": "^5.63.0",
+    "svelte-check": "^4.8.2",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "ws": "^8.23.4",
+    "yazl": "^3.3.1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/samschultzponsys/famnet.git"
+  }
+}

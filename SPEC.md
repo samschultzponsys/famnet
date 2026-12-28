@@ -138,21 +138,22 @@ Replace `OWNER` with the repo owner. Generate secrets on first run and store the
 
 A parent picks one per kid. It applies a preset, and **every value can then be changed for that kid**. Changing a kid's age group must show what will change and must not silently wipe manual overrides.
 
-| | 3-5 | 6-8 | 9-12 | 13-16 |
-|---|---|---|---|---|
-| **Look** | Big pictures, few words, read aloud | Bright, short text | Normal site | Clean and dense, dark by default |
-| **Sign-in** | Tap your picture | Picture or PIN | PIN | Password |
-| **Library** | Picture books | Curated kids' encyclopedia | Same, plus science sims | Adds full Wikipedia if a parent allows |
-| **Create** | Coloring, stickers | Drawing, gear drawing | Animation, music | Coding, music, video |
-| **Messages** | Off | Preset phrases | Siblings | Siblings and parents |
-| **Address bar** | Hidden | Optional | On | On |
-| **Outside sites** | Off | Off | Off | Off until a parent approves specific ones |
+| | 3-5 | 6-7 | 8-10 | 11-13 | 14-16 |
+|---|---|---|---|---|---|
+| **Look** | Big pictures, almost no text, read aloud, playful motion | Playful, short words, read-aloud button | Colorful and adventurous, normal reading, not babyish | Clean and customizable, no cartoon styling | Like a grown-up app, dense, dark by default |
+| **Sign-in** | Tap your picture | PIN | PIN | PIN | Password |
+| **Library** | Picture books | Curated kids' encyclopedia | Same, plus science sims | Same | Adds full Wikipedia if a parent allows |
+| **Create** | Coloring, stickers | Drawing, gear drawing | Animation, comics | Music, block coding | Coding, music, video |
+| **Messages** | Off | Preset phrases | Siblings | Siblings | Siblings and parents |
+| **Address bar** | Hidden | Optional, starts hidden | On | On | On |
+| **Outside sites** | Off | Off | Off | Off | Off until a parent approves specific ones |
 
 - Store presets as data, not `if age < 9` checks spread through the code.
 - **Birthday (owner decision, replaces the earlier "store the age group, not a birth date"):** every kid profile requires a real birthday, entered by a parent. Age is calculated from it.
 - The birthday and the age group are separate. Age suggests a group; the group carries the base settings, which can then be tweaked per kid. When a birthday moves a kid past their group, suggest the change to a parent. Never switch it silently.
 - Only parents can see a birthday. Never show it to siblings, send it to content through the SDK, or log it.
-- The age groups in the table are a starting point. **The final list is still to be agreed with the owner.**
+- These five groups are agreed with the owner.
+- Content is filtered by the kid's actual age, kept within their group's range. An 8-year-old placed in 6-7 sees content for a 7-year-old.
 - Picture sign-in identifies a kid but isn't security. Only allow it on enrolled devices.
 
 ---
@@ -330,14 +331,21 @@ The allowlist comes from the server per profile, so the client must support this
 | **Windows** | Electron | Shell Launcher on Enterprise, Education or IoT Enterprise. Document assigned access or a restricted account for other editions **(verify)**. |
 | **Android** | Kotlin + WebView | Device owner with lock task mode. Document the setup, since it may need a factory reset. |
 
-Also offer a **windowed mode** for shared family computers, clearly labeled as not a full lock.
+**Owner decision:** the kids' laptops keep their normal desktops, so a regular desktop app is the main client. The kiosk login session proven in Phase 0 is an optional extra, not required.
+
+Per-device options, set in Admin:
+- **Open at startup:** the app starts when the kid's desktop does.
+- **Fullscreen.**
+- **Locked:** stays on top and needs the parent PIN to leave. Meant for the youngest kids.
+
+Locked mode on a normal desktop is a strong nudge, not a full lock: the desktop can still offer its own shortcuts. Admin must say so and point to the kiosk session for a real lock.
 
 ---
 
 ## 12. Messages and privacy
 
 - Only between profiles on the same instance. No links, no file uploads, no outside contact.
-- 6-8 uses preset phrases and stickers. Free text starts at 9-12.
+- 6-7 uses preset phrases and stickers. Free text starts at 8-10.
 - Parents can see messages, **and kids are told so on the Messages page**.
 - Use nicknames and drawn avatars. Don't ask kids for real names, photos, birth dates or location. The birthday on a profile is entered by a parent in Admin (section 4).
 - Admin can export or delete everything for a profile.
@@ -349,7 +357,7 @@ Also offer a **windowed mode** for shared family computers, clearly labeled as n
 ## 13. Licensing and content rules
 
 - **Never commit or ship third-party games, ROMs, Flash files, books or art without a license that allows it.** Most old Flash and Shockwave games are still copyrighted. The repo ships the engine, players and our own content. Each family adds the rest to its own server.
-- Keep GPL components separate from our Apache-2.0 code. **Recommended:** DirPlayer is an optional add-on that a parent installs from Admin into `/data/players`, with its version and checksum pinned. `kiwix-serve` ships in the image as an unmodified separate program with its license and source link. Confirm the owner is happy with this before Phase 1.
+- Keep GPL components separate from our Apache-2.0 code. **Owner decision:** dependencies are baked into the image. `kiwix-serve`, DirPlayer and js-dos ship as unmodified, separate programs, each pinned to a version, with its license and source link. Their code never goes in this repo or into our bundles.
 - Record all third-party components in `NOTICE`.
 - Similar products inspired some features. Don't copy their names, text, artwork or site designs.
 
@@ -398,7 +406,7 @@ Container and CI, database, first-run setup, parent login, device enrollment, pr
 **Done when:** a parent can set up two kids of different ages, each sees different content, limits work across two devices, a revoked device loses access immediately, and an unenrolled browser sees nothing.
 
 ### Phase 2: first real version
-Library, five Studio tools, two Museum sites, a few Arcade games, daily discoveries, My Stuff, and the Linux client with its kiosk session.
+Library, five Studio tools, two Museum sites, a few Arcade games, daily discoveries, My Stuff, and the Linux desktop client with the startup, fullscreen and locked options.
 
 **Done when:** a kid can use it on a locked laptop at home and away, and can't get out without the parent PIN.
 
@@ -428,9 +436,8 @@ Outside sites, coding tools, multiplayer, more animals, family media, shareable 
 
 ---
 
-## 17. Questions for the owner
+## 17. Owner answers
 
-Ask these before Phase 1:
-1. Is keeping DirPlayer as an optional add-on acceptable, or should the whole project use a GPL-compatible copyleft license and bundle it?
-2. Do the kids' laptops also need game streaming or a normal desktop? If so, FamNet is one login next to another, not the only one.
-3. Should Admin be reachable from outside the home by default?
+1. GPL components are baked into the image as separate programs. Our code stays Apache-2.0.
+2. The laptops have normal desktops. FamNet is an app on them, with startup, fullscreen and locked options.
+3. Admin from outside the home is optional and off by default.

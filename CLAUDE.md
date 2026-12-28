@@ -71,10 +71,16 @@ These are my defaults. Apply each one only where it fits the project type (e.g. 
 - When changing a system prompt, give the whole prompt, not just the changed lines.
 
 ## Project Notes
-- What it is:
-- Stack:
-- Host:
-- Bind storage path:
-- License override (if any):
-- DB override (if any):
+- What it is: FamNet, a self-hosted private internet for a family's kids. Full spec in SPEC.md. Work one phase at a time.
+- This repo is PUBLIC. Never commit real names, kids' details, domains, IPs, tokens or third-party games.
+- Stack: TypeScript on Node (run directly, no server build step), Fastify, Svelte + Vite. Electron client from Phase 2.
+- Host: Cheetah
+- Bind storage path: /mnt/nvme2tbadata/dockerstatic/famnet-1
+- License override (if any): none. Apache-2.0 for our code. GPL components ship in the image as separate, unmodified programs (SPEC.md section 13).
+- DB override (if any): none (SQLite)
 - Other overrides:
+  - Kid sign-in uses enrolled devices and profiles. Local/OIDC/passkey login applies to parents only.
+  - Birthdays are visible to parents only. Never log them, show them to siblings or pass them to content.
+  - Themes follow the kid's age group. Admin has normal light/dark.
+  - Version and changelog appear in Admin and the client's parent screen, not on kid pages.
+  - Admin works from the home network only unless a parent turns on remote access.
