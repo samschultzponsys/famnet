@@ -1,21 +1,24 @@
 <script lang="ts">
   import { onDestroy, onMount, tick, untrack } from 'svelte'; import { api, ApiError } from '../lib/api.ts'; import { ACCENTS } from '../../../shared/avatars.ts';
-  import Avatar from '../lib/Avatar.svelte'; import Icon from '../lib/Icon.svelte'; import Scene from '../lib/Scene.svelte'; import Card from './Card.svelte'; import Player from './Player.svelte'; import Rest from './Rest.svelte'; import Sun from './Sun.svelte';
+  import Avatar from '../lib/Avatar.svelte'; import Icon from '../lib/Icon.svelte'; import Scene from '../lib/Scene.svelte'; import Card from './Card.svelte'; import Player from './Player.svelte'; import Rest from './Rest.svelte'; import Sun from './Sun.svelte'; import Stuff from './Stuff.svelte'; import Parents from './Parents.svelte'; import Hits from './Hits.svelte';
   import { doneText, leftText, SECTION_NAMES, warnText, young } from './copy.ts'; import { Line } from './live.svelte.ts';
   let { me = $bindable(), sysDark, gone, reload }: { me: any; sysDark: boolean; gone: (device: boolean) => void; reload: () => void } = $props();
 
   const look = $derived<string>(me.look), little = $derived(young(look)), side = $derived(look === 'g11' || look === 'g14');
   const dark = $derived(me.mode === 'dark' || (me.mode === 'auto' && sysDark)), accent = $derived(little ? '' : `a-${me.accent ?? (look === 'g8' ? 'coral' : look === 'g11' ? 'mint' : 'sky')}`);
 
-  let items = $state<any[] | null>(null), recent = $state<string[]>([]), route = $state(parse()), menu = $state(false), toast = $state<{ text: string; sun?: boolean } | null>(null), resting = $state(false), restart = $state(0), now = $state<{ title: string; section: string } | null>(null), address = $state(''), missing = $state('');
+  let items = $state<any[] | null>(null), recent = $state<string[]>([]), today = $state<string[]>([]), route = $state(parse()), menu = $state(false), toast = $state<{ text: string; sun?: boolean } | null>(null), resting = $state(false), restart = $state(0), now = $state<{ title: string; section: string } | null>(null), address = $state(''), missing = $state('');
   let player = $state<Player>(), field = $state<HTMLInputElement>(), found = $state<string[] | null>(null), tt: ReturnType<typeof setTimeout>;
-  const byId = $derived(new Map((items ?? []).map((i) => [i.id, i]))), sections = $derived(Object.keys(SECTION_NAMES).filter((s) => items?.some((i) => i.section === s))), favorites = $derived((items ?? []).filter((i) => i.favorite)), lately = $derived(recent.map((id) => byId.get(id)).filter(Boolean));
+  const byId = $derived(new Map((items ?? []).map((i) => [i.id, i]))), sections = $derived(Object.keys(SECTION_NAMES).filter((s) => items?.some((i) => i.section === s))), favorites = $derived((items ?? []).filter((i) => i.favorite)), lately = $derived(recent.map((id) => byId.get(id)).filter(Boolean)), picks = $derived(today.map((id) => byId.get(id)).filter(Boolean));
+  const rest_ = $derived([...lately, ...(items ?? []).filter((i) => !recent.includes(i.id))].filter((i) => !today.includes(i.id))), stuffName = $derived(me.myStuff ? 'My Stuff' : 'Favorites'), stuffIcon = $derived(me.myStuff ? 'mystuff' : 'heart');
+  let ask = $state('');
+  const lookUp = (e: SubmitEvent) => { e.preventDefault(); if (ask.trim()) go(`/find?q=${encodeURIComponent(ask.trim())}`); };
 
   function parse() {
     const p = location.pathname, m = /^\/site\/([a-z0-9-]+)\/?(.*)$/.exec(p);
     if (m) return { at: 'site', id: m[1], path: m[2], q: '' };
     if (/^\/s\/[a-z]+$/.test(p)) return { at: 'section', id: p.slice(3), path: '', q: '' };
-    if (p === '/favorites') return { at: 'favorites', id: '', path: '', q: '' };
+    if (p === '/stuff') return { at: 'stuff', id: '', path: '', q: '' };
     if (p === '/find') return { at: 'find', id: '', path: '', q: new URLSearchParams(location.search).get('q') ?? '' };
     return { at: 'home', id: '', path: '', q: '' };
   }
@@ -24,7 +27,7 @@
   const open = (id: string) => go(`/site/${id}/`);
   function say(text: string, sun = false) { clearTimeout(tt); toast = { text, sun }; tt = setTimeout(() => (toast = null), sun ? 9000 : 4500); }
 
-  async function fetchHome() { try { const r = await api('kid/home'); items = r.items; recent = r.recent; } catch (e) { fail(e as ApiError); } }
+  async function fetchHome() { try { const r = await api('kid/home'); items = r.items; recent = r.recent; today = r.discoveries; } catch (e) { fail(e as ApiError); } }
   function fail(e: ApiError) { if (e.status === 401) gone(e.code === 'device'); else if (e.code !== 'time' && e.status !== 0) say(e.message); }
   async function fav(i: any) { i.favorite = !i.favorite; items = [...items!]; try { await api(`kid/favorite/${i.id}`, i.favorite ? 'PUT' : 'DELETE'); } catch (e) { i.favorite = !i.favorite; items = [...items!]; fail(e as ApiError); } }
 
@@ -53,9 +56,9 @@
   async function color(a: string) { me = { ...me, accent: a }; api('kid/accent', 'PUT', { accent: a }).catch(() => {}); }
 
   const total = $derived(line.state?.total ?? null), part = $derived(line.left === null ? 1 : Math.min(1, line.left / Math.max(60, total ?? line.left)));
-  const list = $derived(route.at === 'section' ? (items ?? []).filter((i) => i.section === route.id) : route.at === 'favorites' ? favorites : route.at === 'find' ? (found ?? []).map((id) => byId.get(id)).filter(Boolean) : items ?? []);
+  const list = $derived(route.at === 'section' ? (items ?? []).filter((i) => i.section === route.id) : route.at === 'find' ? (found ?? []).map((id) => byId.get(id)).filter(Boolean) : items ?? []);
   const hello = $derived.by(() => { const h = new Date().getHours(); return `Good ${h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening'}, ${me.nickname}`; });
-  const title = $derived(route.at === 'section' ? SECTION_NAMES[route.id] : route.at === 'favorites' ? 'Favorites' : route.at === 'find' ? missing || (found && !found.length ? `Nothing found for “${route.q}”` : `Results for “${route.q}”`) : '');
+  const title = $derived(route.at === 'section' ? SECTION_NAMES[route.id] : route.at === 'stuff' ? stuffName : route.at === 'find' ? missing || `Results for “${route.q}”` : '');
   const blocked = (i: any) => !!line.state?.blockedSections.includes(i.section);
 </script>
 <svelte:window onpopstate={sync} onkeydown={hotkeys} onclick={(e) => { if (menu && !(e.target as HTMLElement).closest('.who')) menu = false; }} />
@@ -66,17 +69,17 @@
 {#snippet who()}<div class="who"><button class="me" onclick={() => (menu = !menu)} aria-expanded={menu} aria-label="{me.nickname}, menu"><Avatar name={me.avatar} size={little ? 60 : 34} />{#if side}<span>{me.nickname}</span>{/if}</button>
   {#if menu}<div class="menu"><div class="mtop"><Avatar name={me.avatar} size={52} /><div><b>{me.nickname}</b><span>{line.left === null ? 'No time limit today' : `${leftText(line.left)} left`}</span></div></div>
     {#if !little}<div class="colors" role="group" aria-label="Your color">{#each ACCENTS as a}<button class="a-{a}" class:dark class:on={accent === `a-${a}`} onclick={() => color(a)} aria-label={a} aria-pressed={accent === `a-${a}`}></button>{/each}</div>{/if}
-    <button class="mitem" onclick={leave}><Icon name="users" size={little ? 28 : 20} />{little ? 'Someone else' : 'Switch person'}</button></div>{/if}</div>{/snippet}
+    <button class="mitem" onclick={leave}><Icon name="users" size={little ? 28 : 20} />{little ? 'Someone else' : 'Switch person'}</button>{#if me.app}<Parents />{/if}</div>{/if}</div>{/snippet}
 {#snippet chrome()}<div class="keys"><button onclick={() => history.back()} aria-label="Back"><Icon name="back" weight={little ? 2.6 : 2} size={little ? 30 : 22} /></button>{#if !little}<button onclick={() => history.forward()} aria-label="Forward"><Icon name="forward" weight={2} size={22} /></button>{/if}{#if look !== 'g3'}<button onclick={() => (route.at === 'site' ? restart++ : fetchHome())} aria-label="Refresh"><Icon name="refresh" weight={little ? 2.4 : 1.9} size={little ? 27 : 20} /></button>{/if}{#if route.at === 'site' || look === 'g8'}<button class="hm" onclick={() => go('/')} aria-label="Home"><Icon name="home" weight={little ? 2.4 : 1.9} size={little ? 30 : 21} /></button>{/if}</div>{/snippet}
 {#snippet bar()}{#if me.addressBar}<form class="bar" onsubmit={submit} role="search"><Icon name="search" size={18} weight={2} /><label class="sr" for="addr">Search or type an address</label><input id="addr" bind:this={field} bind:value={address} placeholder="Search, or type a name like sand.fam" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" onfocus={(e) => e.currentTarget.select()} />{#if look === 'g14'}<kbd>Ctrl K</kbd>{/if}</form>{:else}<span class="bar none"></span>{/if}{/snippet}
 
 {#if resting && line.state}{@const [a, b] = doneText(look, line.state)}
-  <div class="look {look} {accent}" class:dark><Rest {look} title={a} text={b}><button class="swap" onclick={leave}><Icon name="users" size={20} />{little ? 'Someone else?' : 'Switch person'}</button></Rest></div>
+  <div class="look {look} {accent}" class:dark><Rest {look} title={a} text={b}><button class="swap" onclick={leave}><Icon name="users" size={20} />{little ? 'Someone else?' : 'Switch person'}</button>{#if me.app}<Parents plain />{/if}</Rest></div>
 {:else}
 <div class="look {look} {accent} at-{route.at}" class:dark class:side class:little>
   {#if little && route.at !== 'site'}<div class="sky"><Scene {look} night={dark} left={part} band /></div>{/if}
   {#if side}
-    <aside><div class="brand">{@render who()}</div><nav aria-label="Sections">{@render nav('Home', 'home', '/', route.at === 'home')}{@render nav('Favorites', 'heart', '/favorites', route.at === 'favorites')}<hr />{#each sections as s}{@render nav(SECTION_NAMES[s], s, `/s/${s}`, route.id === s, s)}{/each}</nav><Sun left={line.left} {part} {look} wide /></aside>
+    <aside><div class="brand">{@render who()}</div><nav aria-label="Sections">{@render nav('Home', 'home', '/', route.at === 'home')}{@render nav(stuffName, stuffIcon, '/stuff', route.at === 'stuff', 'mystuff')}<hr />{#each sections as s}{@render nav(SECTION_NAMES[s], s, `/s/${s}`, route.id === s, s)}{/each}</nav><Sun left={line.left} {part} {look} wide /></aside>
   {/if}
   <header class="top">
     {#if little && route.at !== 'site'}{@render who()}{#if look === 'g6'}<h1 class="hi">Hi, {me.nickname}!</h1>{/if}
@@ -84,24 +87,26 @@
   </header>
   <main>
     {#if route.at === 'site'}
-      <div class="stage"><Player bind:this={player} id={route.id} path={route.path} {go} {restart} opened={(x) => { now = x; line.open = route.id; line.beat(); }} problem={(t) => { say(t); history.replaceState(null, '', '/'); sync(); }} /></div>
+      <div class="stage"><Player bind:this={player} id={route.id} path={route.path} {go} {restart} opened={(x) => { now = x; line.open = route.id; line.beat(); }} kept={() => (me.myStuff ? '' : 'off')} outside={() => say(little ? 'That one is outside FamNet.' : "That link goes outside FamNet, so it doesn't open here.")} problem={(t) => { say(t); history.replaceState(null, '', '/'); sync(); }} /></div>
     {:else if !items}<div class="grid" aria-hidden="true">{#each Array(little ? 4 : 8) as _}<div class="ghost"></div>{/each}</div>
     {:else if !items.length}<div class="empty"><h2>{little ? 'Nothing here yet!' : 'Nothing here yet'}</h2><p>{little ? 'Ask a grown-up to add something fun.' : 'A parent can add sites and games for you in FamNet Admin.'}</p></div>
     {:else if route.at === 'home'}
-      {#if look === 'g8'}<section class="hero"><Scene {look} night={dark} left={part} band /><div><h1>{hello}</h1><nav aria-label="Sections">{#each sections as s}<button class="chip" onclick={() => go(`/s/${s}`)}><Icon name={s} size={20} />{SECTION_NAMES[s]}</button>{/each}{#if favorites.length}<button class="chip" onclick={() => go('/favorites')}><Icon name="heart" size={20} />Favorites</button>{/if}</nav></div></section>{/if}
+      {#if look === 'g8'}<section class="hero"><Scene {look} night={dark} left={part} band /><div><h1>{hello}</h1><nav aria-label="Sections">{#each sections as s}<button class="chip" onclick={() => go(`/s/${s}`)}><Icon name={s} size={20} />{SECTION_NAMES[s]}</button>{/each}<button class="chip" onclick={() => go('/stuff')}><Icon name={stuffIcon} size={20} />{stuffName}</button></nav></div></section>{/if}
       {#if side}<h1 class="big">{hello}</h1>{/if}
-      {#if little}{@render grid([...lately, ...items.filter((i) => !recent.includes(i.id))])}
-      {:else if items.length <= 8}{@render grid([...lately, ...items.filter((i) => !recent.includes(i.id))])}
+      {#if picks.length}<section class="today"><h2><i></i>{look === 'g3' ? 'Today' : look === 'g6' ? 'Try these today!' : look === 'g8' ? 'Three to try today' : "Today's picks"}</h2>{@render grid(picks)}</section>{/if}
+      {#if little}{@render grid(rest_)}
+      {:else if items.length <= 8}{@render grid(rest_)}
       {:else}
         {#if lately.length}<section><h2>Jump back in</h2>{@render grid(lately.slice(0, look === 'g14' ? 6 : 4))}</section>{/if}
         {#each sections as s}<section><h2><button onclick={() => go(`/s/${s}`)}>{SECTION_NAMES[s]}<Icon name="forward" size={16} weight={2.2} /></button></h2>{@render grid(items.filter((i) => i.section === s).slice(0, 8))}</section>{/each}
       {/if}
-    {:else}<h1 class="big">{title}</h1>{#if route.at === 'find' && missing}<p class="lead">FamNet only has what's kept on your family's server. Try a search instead.</p>{/if}{#if route.at === 'favorites' && !favorites.length}<p class="lead">{little ? 'Tap a heart to keep something here.' : 'Tap the heart on anything you like and it stays here.'}</p>{/if}{@render grid(list)}{/if}
+    {:else if route.at === 'stuff'}<h1 class="big">{title}</h1><Stuff {look} arts={me.myStuff} {favorites} {grid} open={(id, slot) => go(`/site/${id}/${slot ? `#art=${slot}` : ''}`)} {say} />
+    {:else}<h1 class="big">{title}</h1>{#if (route.id === 'library' || route.at === 'find' && little) && items.some((i) => i.book)}<form class="look-up" role="search" onsubmit={lookUp}><Icon name="search" size={22} weight={2} /><input bind:value={ask} aria-label="Search the books" placeholder={little ? 'What do you want to know?' : 'Search the books'} autocomplete="off" enterkeyhint="search" /><button disabled={!ask.trim()}>Search</button></form>{/if}{#if route.at === 'find' && missing}<p class="lead">FamNet only has what's kept on your family's server. Try a search instead.</p>{/if}{#if list.length}{@render grid(list)}{/if}{#if route.at === 'find' && route.q}{#key route.q}<Hits q={route.q} {little} others={list.length} waiting={!found} open={(b, p) => go(`/site/${b}/${p}`)} />{/key}{/if}{/if}
   </main>
-  {#if little && route.at !== 'site'}<nav class="dock" aria-label="Sections">{@render nav('Home', 'home', '/', route.at === 'home')}{#if look === 'g6'}{#each sections.slice(0, 4) as s}{@render nav(SECTION_NAMES[s], s, `/s/${s}`, route.id === s, s)}{/each}{/if}{@render nav(look === 'g3' ? 'My hearts' : 'Favorites', 'heartFull', '/favorites', route.at === 'favorites', 'studio')}</nav>
-  {:else if side && route.at !== 'site'}<nav class="dock tabs" aria-label="Sections">{@render nav('Home', 'home', '/', route.at === 'home')}{#each sections.slice(0, 3) as s}{@render nav(SECTION_NAMES[s], s, `/s/${s}`, route.id === s, s)}{/each}{@render nav('Favorites', 'heart', '/favorites', route.at === 'favorites')}</nav>{/if}
+  {#if little && route.at !== 'site'}<nav class="dock" aria-label="Sections">{@render nav('Home', 'home', '/', route.at === 'home')}{#if look === 'g6'}{#each sections.slice(0, 4) as s}{@render nav(SECTION_NAMES[s], s, `/s/${s}`, route.id === s, s)}{/each}{/if}{@render nav(me.myStuff ? (look === 'g3' ? 'Mine' : 'My Stuff') : 'Favorites', me.myStuff ? 'mystuff' : 'heartFull', '/stuff', route.at === 'stuff', 'studio')}</nav>
+  {:else if side && route.at !== 'site'}<nav class="dock tabs" aria-label="Sections">{@render nav('Home', 'home', '/', route.at === 'home')}{#each sections.slice(0, 3) as s}{@render nav(SECTION_NAMES[s], s, `/s/${s}`, route.id === s, s)}{/each}{@render nav(stuffName, stuffIcon, '/stuff', route.at === 'stuff')}</nav>{/if}
   {#if toast}<div class="toast" role="status">{#if toast.sun}<i class="tsun"></i>{/if}{toast.text}</div>{/if}
-  {#if line.offline}<div class="cover"><Rest {look} title={little ? 'Oh! FamNet got lost.' : "Can't reach FamNet"} text={little ? 'It will come back all by itself.' : 'Check the Wi-Fi. This comes back by itself.'} /></div>{/if}
+  {#if line.offline}<div class="cover"><Rest {look} title={little ? 'Oh! FamNet got lost.' : "Can't reach FamNet"} text={little ? 'It will come back all by itself.' : 'Check the Wi-Fi. This comes back by itself.'}>{#if me.app}<Parents plain />{/if}</Rest></div>{/if}
 </div>
 {/if}
 <style>
@@ -119,6 +124,8 @@
   .menu { position: absolute; z-index: 30; right: 0; top: calc(100% + 10px); width: 268px; padding: 16px; background: var(--card); color: var(--ink); border-radius: calc(var(--r) * .5 + 8px); box-shadow: 0 0 0 1px var(--line), 0 18px 44px rgb(10 20 40 / .28); animation: drop .16s ease-out } @keyframes drop { from { opacity: 0; translate: 0 -8px } } .mtop { display: flex; gap: 12px; align-items: center } .mtop b, .mtop span { display: block } .mtop b { font-size: 1.120rem; font-weight: 650 } .mtop span { color: var(--soft); font-size: .92rem; margin-top: 1px }
   .colors { display: flex; justify-content: space-between; margin: 16px 0 8px } .colors button { width: 32px; height: 32px; border-radius: 50%; background: var(--accent) } .colors .on { box-shadow: 0 0 0 3px var(--card), 0 0 0 5.500px var(--accent) } .mitem { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin-top: 12px; padding: 0 12px; border-radius: calc(var(--r) * .5); font-weight: 600; background: color-mix(in srgb, var(--ink) 7%, transparent) } .mitem:hover { background: color-mix(in srgb, var(--ink) 12%, transparent) }
   .toast { position: fixed; z-index: 40; left: 50%; bottom: calc(28px + env(safe-area-inset-bottom)); translate: -50% 0; width: max-content; max-width: calc(100vw - 32px); display: flex; align-items: center; gap: 12px; padding: 13px 22px; border-radius: 99px; background: var(--ink); color: var(--bg); font-weight: 600; box-shadow: 0 10px 30px rgb(10 20 40 / .35); animation: rise .35s cubic-bezier(.2, 1.3, .5, 1) } .tsun { flex: none; width: 20px; height: 20px; border-radius: 50%; background: #ffc52e } @keyframes rise { from { opacity: 0; translate: -50% 24px } }
+  .today { position: relative } .today h2 { display: flex; align-items: center; gap: 10px } .today h2 i { width: 18px; height: 18px; border-radius: 50%; background: #ffc52e; box-shadow: 0 0 0 5px rgb(255 197 46 / .3) } .little .today { padding: clamp(14px, 2.6vmin, 26px); margin-bottom: clamp(20px, 4vmin, 40px); border-radius: 48px; background: color-mix(in srgb, var(--bar) 45%, transparent) } .little .today h2 { justify-content: center; font-size: 1.5rem; font-weight: 600; margin-bottom: 18px } .g6.dark .today h2, .g3.dark .today h2 { color: #fff } .g11 .today .grid, .g8 .today .grid { grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)) }
+  .look-up { display: flex; align-items: center; gap: 12px; max-width: 620px; height: 58px; padding: 0 7px 0 18px; margin-bottom: 30px; border-radius: 99px; background: var(--card); color: var(--soft); box-shadow: 0 0 0 1.5px var(--line) } .look-up:focus-within { box-shadow: 0 0 0 2.5px var(--accent) } .look-up input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--ink) } .look-up input::placeholder { color: var(--soft); opacity: 1 } .look-up button { height: 44px; padding: 0 20px; border-radius: 99px; background: var(--accent); color: var(--on); font-weight: 600 } .look-up button:disabled { opacity: .45 } .little .look-up { margin-inline: auto; font-size: 1.2rem }
   .swap { display: inline-flex; align-items: center; gap: 10px; margin-top: 30px; min-height: 48px; padding: 0 22px; border-radius: 99px; font-weight: 600; background: color-mix(in srgb, currentColor 16%, transparent) } .swap:hover { background: color-mix(in srgb, currentColor 26%, transparent) }
 
   /* 3-7: the sky is the page. A picture grid and a dock of big buttons. */

@@ -2,6 +2,7 @@
   // One drawn set, 24 x 24, round ends. `fill` marks shapes that are solid.
   const P: Record<string, string> = {
     home: '<path d="M4 11.2 12 4.5l8 6.7V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M9.7 20.5v-5.3h4.6v5.3"/>',
+    laptop: '<rect x="4.5" y="5" width="15" height="10.5" rx="1.5"/><path d="M2.5 19h19"/>',
     back: '<path d="M14.5 5.5 8 12l6.5 6.5"/>', forward: '<path d="M9.5 5.5 16 12l-6.5 6.5"/>', down: '<path d="m6 9.5 6 6 6-6"/>',
     refresh: '<path d="M19 8.5A8 8 0 1 0 20 12"/><path d="M19.6 4v4.8h-4.8"/>',
     heart: '<path d="M12 19.7 4.9 12.8a4.6 4.6 0 0 1 6.5-6.5l.6.6.6-.6a4.6 4.6 0 0 1 6.5 6.5z"/>',
@@ -23,8 +24,8 @@
     settings: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
     grid: '<rect x="4" y="4" width="7" height="7" rx="1.500"/><rect x="13" y="4" width="7" height="7" rx="1.500"/><rect x="4" y="13" width="7" height="7" rx="1.500"/><rect x="13" y="13" width="7" height="7" rx="1.500"/>',
     pause: '<path d="M8.500 5.500v13M15.500 5.500v13"/>', play: '<path d="M8 5.300v13.400L18.500 12z"/>', moon: '<path d="M19.500 14.500A8 8 0 1 1 9.500 4.500a6.500 6.500 0 0 0 10 10z"/>',
-    trash: '<path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l.8 12.500h9.400L17.500 7M10.300 10.500v5.500M13.700 10.500v5.500"/>',
-    upload: '<path d="M12 15.500V4.500M7.500 8.500 12 4l4.500 4.500M4.500 15v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/>', download: '<path d="M12 4v11M7.500 11 12 15.500 16.500 11M4.500 15v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/>',
+    trash: '<path d="M4.5 7h15M9.500 7V4.500h5V7M6.500 7l.8 12.500h9.400L17.500 7M10.300 10.500v5.500M13.700 10.500v5.500"/>',
+    upload: '<path d="M12 15.500V4.500M7.500 8.500 12 4l4.500 4.500M4.5 15v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/>', download: '<path d="M12 4v11M7.500 11 12 15.500 16.500 11M4.500 15v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/>',
     lock: '<rect x="5" y="10.500" width="14" height="9.500" rx="2"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500"/>', key: '<circle cx="8" cy="15.500" r="4"/><path d="m11 12.500 8-8M16 7.500l2.500 2.500"/>',
     eye: '<path d="M2.800 12C5 8 8.300 6 12 6s7 2 9.200 6c-2.200 4-5.500 6-9.200 6s-7-2-9.200-6z"/><circle cx="12" cy="12" r="2.700"/>', alert: '<path d="M12 4 2.800 19.500h18.400z"/><path d="M12 10v4.500M12 17v.01"/>',
     leave: '<path d="M10 4.500H6.500a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2H10M15.500 8l4 4-4 4M19 12H9.500"/>', more: '<circle cx="5.500" cy="12" r="1.200" fill="currentColor"/><circle cx="12" cy="12" r="1.200" fill="currentColor"/><circle cx="18.500" cy="12" r="1.200" fill="currentColor"/>',

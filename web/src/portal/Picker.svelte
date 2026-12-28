@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { api, ApiError } from '../lib/api.ts'; import Avatar from '../lib/Avatar.svelte'; import Icon from '../lib/Icon.svelte'; import Scene from '../lib/Scene.svelte'; import { young } from './copy.ts';
+  import { api, ApiError } from '../lib/api.ts'; import Avatar from '../lib/Avatar.svelte'; import Icon from '../lib/Icon.svelte'; import Scene from '../lib/Scene.svelte'; import { young } from './copy.ts'; import Parents from './Parents.svelte';
   let { sysDark, done }: { sysDark: boolean; done: () => void } = $props();
   type Who = { id: number; nickname: string; avatar: string; look: string; mode: string; signIn: 'picture' | 'pin' | 'password' };
-  let people = $state<Who[] | null>(null), who = $state<Who | null>(null), secret = $state(''), problem = $state(''), wait = $state(0), busy = $state(false), shake = $state(0);
-  const load = () => api('device/profiles').then((r) => (people = r.profiles)).catch((e: ApiError) => { if (e.code === 'device') location.replace('/'); else { problem = e.message; setTimeout(load, 4000); } });
+  let inApp = $state(false), people = $state<Who[] | null>(null), who = $state<Who | null>(null), secret = $state(''), problem = $state(''), wait = $state(0), busy = $state(false), shake = $state(0);
+  const load = () => api('device/profiles').then((r) => { people = r.profiles; inApp = r.app; }).catch((e: ApiError) => { if (e.code === 'device') location.replace('/'); else { problem = e.message; setTimeout(load, 4000); } });
   load();
   const hour = new Date().getHours(), night = hour < 6 || hour >= 20;
   // With nobody picked, the page wears the youngest look on the device, so every kid here can use it.
@@ -52,6 +52,7 @@
         {/if}
       </div>
     {/if}
+    {#if inApp && !who}<div class="par"><Parents plain /></div>{/if}
   </main>
 </div>
 <style>
@@ -71,5 +72,6 @@
   .pad { margin-top: 14px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100% } .pad button { height: clamp(54px, 9vh, 66px); border-radius: calc(var(--r) * .7); font-size: 1.600rem; font-weight: 600; background: color-mix(in srgb, var(--ink) 7%, var(--card)); display: grid; place-items: center; transition: background .12s, scale .12s } .pad button:hover { background: color-mix(in srgb, var(--ink) 13%, var(--card)) } .pad button:active { scale: .95 }
   .pad .ok { background: var(--accent); color: var(--on) } .pad .ok:hover { background: var(--accent) } .pad .aux { background: none; color: var(--soft) } button:disabled { cursor: default } .pad button:disabled { opacity: .45 }
   form { width: 100%; margin-top: 18px } input { width: 100%; height: 52px; padding: 0 16px; border-radius: calc(var(--r) * .7); border: 1.500px solid var(--line); background: var(--bg); text-align: center } input:focus { border-color: var(--accent); outline: none } .wide { width: 100%; height: 50px; margin-top: 8px; border-radius: calc(var(--r) * .7); background: var(--accent); color: var(--on); font-weight: 650 } .wide:disabled { opacity: .5 }
+  .par { position: absolute; right: 18px; bottom: calc(14px + env(safe-area-inset-bottom)) } .scenic .par { color: #fff }
   @keyframes pop { from { opacity: 0; scale: .9; translate: 0 10px } } @keyframes shake { 20%, 60% { translate: -9px } 40%, 80% { translate: 9px } }
 </style>

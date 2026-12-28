@@ -15,4 +15,5 @@ export const LIVE_SECTIONS = ['library', 'arcade', 'studio', 'museum', 'aquarium
 export const clock = (m: number) => new Date(2000, 0, 1, 0, m).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 export const hoursText = (h: [number, number]) => h[0] === 0 && h[1] === 1440 ? 'Open all day' : `Open ${clock(h[0])} to ${clock(h[1])}`;
 export const mins = (m: number) => m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`;
+export const size = (b: number) => (b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(b / 1e6))} MB`);
 export const ago = (at: number | null) => { if (!at) return 'never'; const s = (Date.now() - at) / 1000; return s < 90 ? 'just now' : s < 3600 ? `${Math.round(s / 60)} min ago` : s < 86400 ? `${Math.round(s / 3600)} h ago` : new Date(at).toLocaleDateString(); };

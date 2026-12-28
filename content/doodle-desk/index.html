@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Doodle Desk</title><script src="studio.js"></script>
+<style>body{background:#f3c98b}canvas{background:#fff;border-radius:14px;box-shadow:0 10px 30px rgba(90,50,0,.35);cursor:crosshair;touch-action:none;display:block}.sz i{border-radius:50%;background:#241a4d}#st{display:none}#st.on{display:flex}#st canvas{all:unset;pointer-events:none}</style></head>
+<body><div class="stage"><canvas id="cv" width="1200" height="800" aria-label="Drawing paper"></canvas></div>
+<div class="bar"><div class="set" id="st" role="group" aria-label="Stickers"></div></div>
+<div class="bar"><div class="set" id="tool" role="group" aria-label="Tool"></div><div class="set" id="sz" role="group" aria-label="Size"></div><div class="set" id="col" role="group" aria-label="Color"></div><div class="set" id="act"></div></div>
+<script>
+const W = 1200, H = 800, { $, pick, act, icon } = kit, cv = $('#cv'), c = cv.getContext('2d', { willReadFrequently: true });
+const COL = { Black: '#26222f', Red: '#e8413c', Orange: '#ff8b2c', Yellow: '#ffcf33', Green: '#36b368', Blue: '#2f8fe5', Purple: '#8a5ce0', Pink: '#ff83bb', Brown: '#8d5a37', White: '#ffffff' };
+// Stickers are drawn here, 100 x 100 around the middle: [color, path] pairs.
+const ST = {
+  Star: [['#ffc928', 'M0-46 13-15 46-13 21 9 30 42 0 24-30 42-21 9-46-13-13-15z']], Heart: [['#f0486b', 'M0 40C-60 0-44-42-18-38-6-36 0-24 0-18 0-24 6-36 18-38 44-42 60 0 0 40z']],
+  Flower: [['#ff8fc4', 'M0-44a16 18 0 0 1 14 26 18 16 0 0 1 24 20 16 18 0 0 1-22 22 18 16 0 0 1-32 0 16 18 0 0 1-22-22 18 16 0 0 1 24-20 16 18 0 0 1 14-26z'], ['#ffc928', 'M-13 0a13 13 0 1 0 26 0 13 13 0 1 0-26 0z']],
+  Sun: [['#ff9d2e', 'M0-48 9-30 28-40 28-20 48-14 34 0 48 14 28 20 28 40 9 30 0 48-9 30-28 40-28 20-48 14-34 0-48-14-28-20-28-40-9-30z'], ['#ffd23f', 'M-25 0a25 25 0 1 0 50 0 25 25 0 1 0-50 0z']],
+  Cloud: [['#9fd4f5', 'M-30 24a19 19 0 0 1-3-38 26 26 0 0 1 48-8 22 22 0 0 1 17 46z']], Fish: [['#ff8b2c', 'M22 0 46-22V22zM-44 0C-26-34 14-30 28 0 14 30-26 34-44 0z'], ['#fff', 'M-30-6a6 6 0 1 0 12 0 6 6 0 1 0-12 0z'], ['#26222f', 'M-27-6a3 3 0 1 0 6 0 3 3 0 1 0-6 0z']],
+  Rocket: [['#ff8b2c', 'M-10 26 0 48 10 26z'], ['#e8413c', 'M-14 8-30 30-12 26zM14 8 30 30 12 26z'], ['#dfe6f2', 'M0-48C22-28 20 4 14 28h-28C-20 4-22-28 0-48z'], ['#2f8fe5', 'M-9-12a9 9 0 1 0 18 0 9 9 0 1 0-18 0z']],
+  Tree: [['#8d5a37', 'M-7 14h14v32H-7z'], ['#36b368', 'M0-46a24 24 0 0 1 23 19 22 22 0 0 1-3 43h-40a22 22 0 0 1-3-43A24 24 0 0 1 0-46z']],
+  Cat: [['#f4a24a', 'M-34-38-14-26a50 50 0 0 1 28 0l20-12 2 34c2 26-16 40-36 40S-38 22-36-4z'], ['#26222f', 'M-19-2a5 6 0 1 0 10 0 5 6 0 1 0-10 0zM9-2a5 6 0 1 0 10 0 5 6 0 1 0-10 0zM-5 11H5L0 17z']],
+  Butterfly: [['#8a5ce0', 'M-3-4C-14-44-50-38-42-10-40 0-24 4-3 2zM3-4C14-44 50-38 42-10 40 0 24 4 3 2z'], ['#ff83bb', 'M-3 4C-34 2-38 38-18 36-8 34-4 18-3 8zM3 4C34 2 38 38 18 36 8 34 4 18 3 8z'], ['#26222f', 'M-3-20h6v46h-6z']],
+};
+const paths = Object.fromEntries(Object.entries(ST).map(([k, v]) => [k, v.map(([f, d]) => [f, new Path2D(d)])]));
+function sticker(g, name, x, y, r) { g.save(); g.translate(x, y); g.scale(r / 50, r / 50); for (const [f, p] of paths[name]) { g.fillStyle = f; g.fill(p); } g.restore(); }
+let s = { tool: 'pen', col: '#2f8fe5', sz: 16, st: 'Star' }, ops = [], undone = [], live = new Map();
+
+// Each op: pen/crayon/erase [t, color, size, ...points], fill [t, color, x, y], sticker [t, name, size, x, y].
+function line(o, from = 3) {
+  const p = o, n = p.length; c.strokeStyle = o[0] === 'e' ? '#fff' : o[1]; c.lineCap = c.lineJoin = 'round'; c.lineWidth = o[0] === 'e' ? o[2] * 2.2 : o[2];
+  for (let i = Math.max(3, from); i < n; i += 2) {
+    const x = p[i], y = p[i + 1], ax = i > 3 ? p[i - 2] : x, ay = i > 3 ? p[i - 1] : y, zx = i > 5 ? p[i - 4] : ax, zy = i > 5 ? p[i - 3] : ay;
+    if (o[0] === 'c') { // crayon: specks that land the same way every time it is redrawn
+      const d = Math.hypot(x - ax, y - ay), k = Math.max(1, d / 3 | 0); c.fillStyle = o[1]; let r = (x * 31 + y * 17 + i) | 0; const rnd = () => (r = (r * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+      for (let j = 0; j < k; j++) for (let q = 0; q < 9 + o[2] / 3; q++) { const a = rnd() * 6.283, m = Math.sqrt(rnd()) * o[2] * .62, t = j / k; c.globalAlpha = .62 + rnd() * .38; c.fillRect(ax + (x - ax) * t + Math.cos(a) * m, ay + (y - ay) * t + Math.sin(a) * m, 2.4, 2.4); } c.globalAlpha = 1; continue;
+    }
+    c.beginPath(); c.moveTo((zx + ax) / 2, (zy + ay) / 2); c.quadraticCurveTo(ax, ay, (ax + x) / 2, (ay + y) / 2); if (i === n - 2 && from === 3) c.lineTo(x, y); c.stroke();
+  }
+}
+function fill([, col, x, y]) {
+  const im = c.getImageData(0, 0, W, H), d = new Uint32Array(im.data.buffer), at = y * W + x, from = d[at], n = parseInt(col.slice(1), 16), to = (255 << 24 | (n & 255) << 16 | (n >> 8 & 255) << 8 | n >> 16) >>> 0; if (from === to) return;
+  // Close colors count as the same, so soft line edges do not leave a halo.
+  const [r, g, b] = [from & 255, from >> 8 & 255, from >> 16 & 255], near = (v) => v !== to && Math.abs((v & 255) - r) + Math.abs((v >> 8 & 255) - g) + Math.abs((v >> 16 & 255) - b) < 130, todo = [at];
+  while (todo.length) { let i = todo.pop(); if (!near(d[i])) continue; const row = (i / W | 0) * W; while (i > row && near(d[i - 1])) i--; let up = false, dn = false; for (; i < row + W && near(d[i]); i++) { d[i] = to; if (i >= W) { if (near(d[i - W])) { if (!up) todo.push(i - W); up = true; } else up = false; } if (i < W * (H - 1)) { if (near(d[i + W])) { if (!dn) todo.push(i + W); dn = true; } else dn = false; } } }
+  c.putImageData(im, 0, 0);
+}
+const one = (o) => (o[0] === 'f' ? fill(o) : o[0] === 's' ? sticker(c, o[1], o[3], o[4], o[2]) : line(o));
+function all() { c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); ops.forEach(one); buttons(); }
+const at = (e) => { const r = cv.getBoundingClientRect(); return [Math.round((e.clientX - r.left) / r.width * W), Math.round((e.clientY - r.top) / r.height * H)]; };
+cv.onpointerdown = (e) => {
+  cv.setPointerCapture(e.pointerId); const [x, y] = at(e); if (x < 0 || y < 0 || x >= W || y >= H) return; undone = []; let o;
+  if (s.tool === 'fill') { o = ['f', s.col, x, y]; fill(o); } else if (s.tool === 'sticker') { o = ['s', s.st, s.sz * 2 + 34, x, y]; sticker(c, s.st, x, y, o[2]); } else { o = [{ pen: 'p', crayon: 'c', erase: 'e' }[s.tool], s.col, s.sz, x, y]; live.set(e.pointerId, o); line([...o, x + .1, y]); }
+  ops.push(o); art.changed(); buttons();
+};
+cv.onpointermove = (e) => { const o = live.get(e.pointerId); if (!o) return; for (const q of e.getCoalescedEvents?.() ?? [e]) { const [x, y] = at(q), n = o.length; if (Math.hypot(x - o[n - 2], y - o[n - 1]) < 4) continue; o.push(x, y); line(o, o.length - 2); } art.changed(); };
+cv.onpointerup = cv.onpointercancel = (e) => { live.delete(e.pointerId); };
+
+const crayon = '<svg viewBox="0 0 24 24"><path d="M4 20l1.500-5L16 4.500 19.500 8 9 18.500z"/><path d="m13 7.500 3.500 3.500M5.500 15 9 18.500"/></svg>', star = '<svg viewBox="-50 -50 100 100" style="stroke:none"><path fill="#ffc928" d="M0-46 13-15 46-13 21 9 30 42 0 24-30 42-21 9-46-13-13-15z"/></svg>';
+const TOOLS = { pen: ['Marker', icon('pen')], crayon: ['Crayon', crayon], fill: ['Paint bucket', icon('fill')], erase: ['Eraser', icon('erase')], sticker: ['Stickers', star] };
+const showTool = pick($('#tool'), Object.keys(TOOLS), s.tool, (v) => { s.tool = v; $('#st').classList.toggle('on', v === 'sticker'); fit(); }, (v) => TOOLS[v][1], (v) => TOOLS[v][0]);
+pick($('#sz'), [7, 16, 38], s.sz, (v) => (s.sz = v), (v, i) => `<i style="width:${[8, 15, 25][i]}px;height:${[8, 15, 25][i]}px"></i>`, (v, i) => ['Small', 'Medium', 'Big'][i], 'sz');
+pick($('#col'), Object.values(COL), s.col, (v) => { s.col = v; if (s.tool === 'erase' || s.tool === 'sticker') { s.tool = 'pen'; showTool('pen'); $('#st').classList.remove('on'); fit(); } }, (v) => `<i style="background:${v}"></i>`, (v, i) => Object.keys(COL)[i], 'c');
+pick($('#st'), Object.keys(ST), s.st, (v) => (s.st = v), (v) => `<svg viewBox="-50 -50 100 100" style="stroke:none;width:36px;height:36px">${ST[v].map(([f, d]) => `<path fill="${f}" d="${d}"/>`).join('')}</svg>`, (v) => v);
+const art = kit.work({ title: 'Doodle', get: () => { let k = ops; while (JSON.stringify(k).length > 240000) k = k.slice(1); return k; }, set: (d) => { ops = d ?? []; undone = []; all(); }, empty: () => !ops.length, picture: () => cv });
+const un = act($('#act'), 'undo', 'Undo', () => { if (ops.length) { undone.push(ops.pop()); all(); art.changed(); } }); act($('#act'), 'fresh', 'New page', () => art.fresh()); act($('#act'), 'keep', 'Keep in My Stuff', () => art.keep(), 'Keep');
+function buttons() { un.disabled = !ops.length; }
+addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); un.click(); } });
+function fit() { const b = $('.stage'), k = Math.min(b.clientWidth / W, b.clientHeight / H); cv.style.width = `${W * k}px`; cv.style.height = `${H * k}px`; }
+addEventListener('resize', fit); fit(); all();
+</script></body></html>

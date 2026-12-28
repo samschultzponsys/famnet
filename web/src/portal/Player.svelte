@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onDestroy } from 'svelte'; import { api, ApiError } from '../lib/api.ts';
-  let { id, path, go, opened, problem, restart = 0 }: { id: string; path: string; go: (u: string) => void; opened: (x: { title: string; section: string }) => void; problem: (text: string) => void; restart?: number } = $props();
+  let { id, path, go, opened, problem, outside, kept, restart = 0 }: { outside: () => void; kept: () => string; id: string; path: string; go: (u: string) => void; opened: (x: { title: string; section: string }) => void; problem: (text: string) => void; restart?: number } = $props();
   let box: HTMLDivElement, frame: HTMLIFrameElement | null = null, size = $state<{ width: number; height: number } | null>(null), w = $state(0), h = $state(0), loading = $state(true), seq = 0;
   const scale = $derived(size && w && h ? Math.min(w / size.width, h / size.height, 2.5) : 1);
 
@@ -25,7 +25,9 @@
     if (!frame || e.source !== frame.contentWindow || e.origin !== 'null' || e.data?.famnet !== 1) return;
     const d = e.data, src = e.source as Window, reply = (x: object) => src.postMessage({ famnet: 1, rid: d.rid, ...x }, '*');
     try {
-      if (d.type === 'go') { if (typeof d.path === 'string' && d.path.length < 300 && /^[\w\-./]*(#[\w-]*)?$/.test(d.path) && !d.path.includes('..')) go(`/site/${id}/${d.path}`); }
+      if (d.type === 'go') { if (typeof d.path === 'string' && d.path.length < 600 && /^([\w\-./~!$&'()*+,;=:@]|%[\dA-F]{2})*(#[^\s]*)?$/i.test(d.path) && !d.path.includes('..')) go(`/site/${id}/${d.path}`); }
+      else if (d.type === 'outside') outside();
+      else if (d.type === 'image' && typeof d.image === 'string' && d.image.length < 6e6) { if (kept() === 'off') throw new Error('My Stuff is turned off.'); const o: Record<string, string> = { id, image: d.image }; if (typeof d.title === 'string') o.title = d.title.slice(0, 80); if (typeof d.slot === 'string') o.slot = d.slot; await api('kid/creation', 'POST', o); reply({ value: true }); }
       else if (d.type === 'store' && key(d.key) && (d.value === null || typeof d.value === 'string')) await api('kid/save', 'POST', { id, kind: 'store', key: d.key, value: d.value });
       else if (d.type === 'save' && key(d.key)) { await api('kid/save', 'POST', { id, kind: 'slot', key: d.key, value: JSON.stringify(d.value ?? null) }); reply({ value: true }); }
       else if (d.type === 'load' && key(d.key)) { const { value } = await api(`kid/load?id=${id}&key=${encodeURIComponent(d.key)}`); reply({ value: value === null ? null : JSON.parse(value) }); }

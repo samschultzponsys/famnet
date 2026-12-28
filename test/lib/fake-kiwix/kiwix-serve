@@ -1,0 +1,13 @@
+#!/usr/bin/env node
+const fs = require('node:fs'), path = require('node:path'), arg = (n) => process.argv[process.argv.indexOf(n) + 1];
+const lib = arg('--library'), books = new Map([...fs.readFileSync(lib, 'utf8').matchAll(/path="([^"]+)"/g)].map((m) => [m[1].slice(0, -4), JSON.parse(fs.readFileSync(path.join(path.dirname(lib), m[1]), 'utf8')).pages]));
+if (!process.argv.includes('--blockexternal') || arg('--address') !== '127.0.0.1') process.exit(2);
+require('node:http').createServer((q, r) => {
+  const u = new URL(q.url, 'http://x'), m = /^\/k\/content\/([^/]+)\/(.*)$/.exec(u.pathname), pages = books.get(m?.[1] ?? u.searchParams.get('content'));
+  if (u.pathname === '/k/suggest') return r.end(JSON.stringify(Object.keys(pages).filter((p) => p.toLowerCase().includes(u.searchParams.get('term').toLowerCase())).map((p) => ({ value: p, kind: 'path', path: p }))));
+  if (u.pathname === '/k/search') return r.end(Object.entries(pages).filter(([, t]) => t.includes(u.searchParams.get('pattern'))).map(([p, t]) => `<item><title>${p}</title><link>/k/content/${u.searchParams.get('content')}/${encodeURIComponent(p)}</link><description>...&lt;b&gt;${t.replace(/<[^>]*>/g, '')}</description></item>`).join(''));
+  if (!m) return r.end('ok');
+  if (!m[2]) return r.writeHead(302, { location: `/k/content/${m[1]}/${encodeURIComponent(Object.keys(pages)[0])}` }).end();
+  const t = pages[decodeURIComponent(m[2])]; if (t === undefined) return r.writeHead(404).end('no');
+  r.writeHead(200, { 'content-type': t.startsWith('<') ? 'text/html; charset=utf-8' : 'text/css' }).end(t);
+}).listen(+arg('--port'), '127.0.0.1');

@@ -12,16 +12,21 @@ export interface Manifest {
   schema: 1; id: string; title: string; description?: string; type: string; entry: string; thumb?: string; address?: string; section: string;
   ages: { min: number; max: number }; tags?: string[]; size?: { width: number; height: number }; input?: string[]; saves?: boolean; license: string; source?: string;
 }
-interface Row { id: string; source: 'builtin' | 'folder'; manifest: string | null; error: string | null; approved: number; hidden: number; overrides: string; present: number }
+type Source = 'builtin' | 'folder' | 'zim';
+interface Row { id: string; source: Source; manifest: string | null; error: string | null; approved: number; hidden: number; overrides: string; present: number }
 export type ContentOverrides = Partial<Pick<Manifest, 'title' | 'ages' | 'section'>>;
-export interface Item extends Manifest { source: 'builtin' | 'folder'; dir: string; approved: boolean; hidden: boolean; overrides: ContentOverrides; original: Manifest }
+export interface Item extends Manifest { source: Source; dir: string; approved: boolean; hidden: boolean; overrides: ContentOverrides; original: Manifest }
 
 const PLAYABLE = new Set(['html5']);
+/** Books come from the Library as ZIM files, never from a content folder. */
+const playable = (source: Source, type: string) => (source === 'zim' ? type === 'zim' : PLAYABLE.has(type));
 const LIMITS = { files: 5000, ratio: 200, name: 240 };
 export class UserError extends Error { statusCode = 400; }
 
 export class Content {
   #db: Db; #roots: Record<'builtin' | 'folder', string>; #tmp: string; #validate: ValidateFunction<Manifest>;
+  /** Set by the app: the books the Library can read right now. */
+  books: () => Manifest[] = () => [];
   constructor(db: Db, builtin: string, data: string, schema: object) {
     this.#db = db; this.#roots = { builtin, folder: path.join(data, 'content') }; this.#tmp = path.join(data, 'tmp');
     this.#validate = new Ajv({ allErrors: true }).compile<Manifest>(schema);
@@ -68,12 +73,17 @@ export class Content {
           id, source, manifest && JSON.stringify(manifest), error, source === 'builtin' ? 1 : 0, Date.now());
       }
     }
+    for (const m of this.books()) {
+      seen.add(m.id);
+      this.#db.run(`INSERT INTO content (id, source, manifest, error, approved, added) VALUES (?, 'zim', ?, NULL, 0, ?)
+        ON CONFLICT DO UPDATE SET source = 'zim', manifest = excluded.manifest, error = NULL, present = 1, approved = CASE WHEN source <> 'zim' THEN 0 ELSE approved END`, m.id, JSON.stringify(m), Date.now());
+    }
     for (const r of this.#db.all<{ id: string }>('SELECT id FROM content')) if (!seen.has(r.id)) this.#db.run('UPDATE content SET present = 0 WHERE id = ?', r.id);
   }
 
   #item(r: Row): Item {
     const original = JSON.parse(r.manifest!) as Manifest, overrides = JSON.parse(r.overrides) as ContentOverrides;
-    return { ...original, ...overrides, original, overrides, source: r.source, dir: path.join(this.#roots[r.source], r.id), approved: !!r.approved, hidden: !!r.hidden };
+    return { ...original, ...overrides, original, overrides, source: r.source, dir: r.source === 'zim' ? '' : path.join(this.#roots[r.source], r.id), approved: !!r.approved, hidden: !!r.hidden };
   }
   get(id: string): Item | null {
     const r = this.#db.get<Row>('SELECT * FROM content WHERE id = ? AND present = 1 AND error IS NULL AND manifest IS NOT NULL', id);
@@ -84,7 +94,7 @@ export class Content {
     const rules = this.#db.all<{ profile_id: number; content_id: string; rule: string }>('SELECT * FROM content_rules');
     return this.#db.all<Row>('SELECT * FROM content WHERE present = 1 ORDER BY approved, id').map((r) => ({
       id: r.id, source: r.source, error: r.error, approved: !!r.approved, hidden: !!r.hidden,
-      playable: !!r.manifest && PLAYABLE.has((JSON.parse(r.manifest) as Manifest).type),
+      playable: !!r.manifest && playable(r.source, (JSON.parse(r.manifest) as Manifest).type),
       item: r.manifest ? (({ dir: _, ...x }) => x)(this.#item(r)) : null,
       rules: Object.fromEntries(rules.filter((x) => x.content_id === r.id).map((x) => [x.profile_id, x.rule])),
     }));
@@ -95,7 +105,7 @@ export class Content {
     const s = settingsOf(p), age = contentAgeOf(p);
     const rules = new Map(this.#db.all<{ content_id: string; rule: string }>('SELECT content_id, rule FROM content_rules WHERE profile_id = ?', p.id).map((r) => [r.content_id, r.rule]));
     return this.#db.all<Row>('SELECT * FROM content WHERE present = 1 AND approved = 1 AND hidden = 0 AND error IS NULL AND manifest IS NOT NULL ORDER BY id').map((r) => this.#item(r)).filter((i) => {
-      if (!PLAYABLE.has(i.type) || s.hiddenSections.includes(i.section)) return false;
+      if (!playable(i.source, i.type) || s.hiddenSections.includes(i.section)) return false;
       const rule = rules.get(i.id);
       return rule === 'allow' || (rule !== 'deny' && age >= i.ages.min && age <= i.ages.max);
     });
@@ -124,6 +134,7 @@ export class Content {
       return { id: m.id, replaced };
     } finally { fs.rmSync(work, { recursive: true, force: true }); }
   }
+  sourceOf(id: string) { return this.#db.get<Row>('SELECT * FROM content WHERE id = ?', id)?.source ?? null; }
   remove(id: string) {
     const r = this.#db.get<Row>('SELECT * FROM content WHERE id = ?', id);
     if (!r || r.source !== 'folder') throw new UserError('Only content you added can be deleted.');

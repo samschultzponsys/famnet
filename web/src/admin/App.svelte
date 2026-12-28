@@ -1,8 +1,8 @@
 <script lang="ts">
   import '@fontsource-variable/figtree'; import '../lib/base.css'; import './admin.css'; import { api } from '../lib/api.ts'; import Icon from '../lib/Icon.svelte';
-  import { run, say, ui } from './ui.svelte.ts'; import Gate from './Gate.svelte'; import Overview from './Overview.svelte'; import Kids from './Kids.svelte'; import Devices from './Devices.svelte'; import Content from './Content.svelte'; import Settings from './Settings.svelte'; import Modal from './Modal.svelte'; import Notes from './Notes.svelte';
+  import { run, say, ui } from './ui.svelte.ts'; import Gate from './Gate.svelte'; import Overview from './Overview.svelte'; import Kids from './Kids.svelte'; import Devices from './Devices.svelte'; import Content from './Content.svelte'; import Library from './Library.svelte'; import Settings from './Settings.svelte'; import Modal from './Modal.svelte'; import Notes from './Notes.svelte';
   let me = $state<any>(null), failed = $state(''), page = $state('overview'), arg = $state(''), version = $state<any>(null), notes = $state(false), theme = $state(localStorage.theme ?? 'auto');
-  const PAGES = [['overview', 'Overview', 'home'], ['kids', 'Kids', 'users'], ['devices', 'Devices', 'device'], ['content', 'Content', 'grid'], ['settings', 'Settings', 'settings']];
+  const PAGES = [['overview', 'Overview', 'home'], ['kids', 'Kids', 'users'], ['devices', 'Devices', 'device'], ['content', 'Content', 'grid'], ['library', 'Library', 'library'], ['settings', 'Settings', 'settings']];
   async function load() {
     try { me = await api('parent/me'); failed = ''; } catch (e) { failed = (e as Error).message; return; }
     if (me.parent) { if (location.pathname === '/login') history.replaceState(null, '', '/admin'); version = await run('admin/version'); }
@@ -24,7 +24,7 @@
       <ul>{#each PAGES as [id, name, icon]}<li><a href="#/{id}" aria-current={page === id ? 'page' : undefined}><Icon name={icon} size={21} /><span>{name}</span></a></li>{/each}</ul>
       <div class="foot"><div class="seg" role="group" aria-label="Theme">{#each ['auto', 'light', 'dark'] as t}<button aria-pressed={theme === t} onclick={() => (theme = t)}>{t[0].toUpperCase() + t.slice(1)}</button>{/each}</div>
         <button class="btn quiet" onclick={out}><Icon name="leave" size={18} />Sign out {me.parent.username}</button>{#if v}<button class="ver" onclick={() => (notes = true)}>Version {v}{#if version.update}<i title="Update available"></i><span class="sr">, update available</span>{/if}</button>{/if}</div></nav>
-    <main class="page">{#if page === 'overview'}<Overview />{:else if page === 'kids'}{#key arg}<Kids open={arg} />{/key}{:else if page === 'devices'}<Devices />{:else if page === 'content'}<Content />{:else}<Settings {me} bind:version showNotes={() => (notes = true)} {out} bind:theme />{/if}</main>
+    <main class="page">{#if page === 'overview'}<Overview />{:else if page === 'kids'}{#key arg}<Kids open={arg} />{/key}{:else if page === 'devices'}<Devices />{:else if page === 'content'}{#key arg}<Content open={arg} />{/key}{:else if page === 'library'}<Library />{:else}<Settings {me} bind:version showNotes={() => (notes = true)} {out} bind:theme />{/if}</main>
   </div>
 {/if}
 {#if notes && version}<Modal title="What's new" close={() => (notes = false)}><Notes {version} /></Modal>{/if}

@@ -15,6 +15,10 @@
   window.famnet = {
     save: (key, value) => call('save', { key, value }),
     load: (key) => call('load', { key }),
+    /** Puts a picture in My Stuff. Takes a canvas or a data: address. Use the same `slot` to update the same piece. */
+    saveImage: (pic, o = {}) => call('image', { image: typeof pic === 'string' ? pic : pic.toDataURL('image/png'), title: o.title, slot: o.slot }),
+    /** The slot of the piece a kid opened from My Stuff, or null. */
+    opened: new URLSearchParams(location.hash.slice(1)).get('art'),
     /** Runs when time is nearly up or the kid leaves. Save here; there is about a second. */
     onPause: (f) => pauseFns.push(f),
     getTheme: () => ({ ...theme }),
@@ -46,6 +50,9 @@
   // Pages that set location.href instead still get native Back, but refresh returns to the last portal-known page.
   addEventListener('click', (e) => {
     const a = e.target.closest?.('a[href]');
+    // The web outside FamNet: say so kindly instead of showing a broken page.
+    if (a && !e.defaultPrevented && /^(https?|ftp|mailto|geo|tel):/.test(a.href) && !a.href.startsWith(base)) { e.preventDefault(); return send({ type: 'outside' }); }
+    if (a && a.target) a.target = '';
     if (!a || e.defaultPrevented || a.target || a.hasAttribute('download') || !a.href.startsWith(base)) return;
     if (a.href.split('#')[0] === location.href.split('#')[0]) return; // same page, just an anchor
     e.preventDefault(); send({ type: 'go', path: a.href.slice(base.length) });

@@ -21,6 +21,12 @@ CREATE TABLE opens (profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELET
 CREATE TABLE favorites (profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE CASCADE, content_id TEXT NOT NULL REFERENCES content(id) ON DELETE CASCADE, added INTEGER NOT NULL, PRIMARY KEY (profile_id, content_id));
 CREATE TABLE saves (profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE CASCADE, content_id TEXT NOT NULL, kind TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY (profile_id, content_id, kind, key));
 CREATE TABLE attempts (key TEXT PRIMARY KEY, fails INTEGER NOT NULL, until INTEGER NOT NULL);
+`, `
+CREATE TABLE creations (id INTEGER PRIMARY KEY, profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE CASCADE, content_id TEXT NOT NULL, slot TEXT, title TEXT NOT NULL, ext TEXT NOT NULL, bytes INTEGER NOT NULL, updated INTEGER NOT NULL, deleted INTEGER);
+CREATE INDEX creations_by_profile ON creations (profile_id, content_id, slot);
+CREATE TABLE discoveries (profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE CASCADE, day TEXT NOT NULL, ids TEXT NOT NULL, PRIMARY KEY (profile_id, day));
+ALTER TABLE devices ADD COLUMN options TEXT NOT NULL DEFAULT '{}';
+ALTER TABLE devices ADD COLUMN client TEXT;
 `];
 
 export class Db {

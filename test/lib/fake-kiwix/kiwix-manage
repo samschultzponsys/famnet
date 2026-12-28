@@ -1,0 +1,6 @@
+#!/usr/bin/env node
+// Stands in for Kiwix in tests. A "ZIM" here is JSON: { attributes, pages }.
+const fs = require('node:fs'), [, , lib, , file] = process.argv;
+let z; try { z = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { process.exit(1); }
+const old = fs.existsSync(lib) ? fs.readFileSync(lib, 'utf8').replace('</library>', '') : '<library version="20110515">\n';
+fs.writeFileSync(lib, `${old}<book path="${require('node:path').relative(require('node:path').dirname(lib), file)}" ${Object.entries(z.attributes).map(([k, v]) => `${k}="${v}"`).join(' ')}></book>\n</library>`);

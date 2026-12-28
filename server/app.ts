@@ -17,6 +17,8 @@ import { publicRoutes } from './routes-public.ts';
 import { kidRoutes } from './routes-kid.ts';
 import { adminRoutes } from './routes-admin.ts';
 import { Backups } from './backups.ts';
+import { Library } from './library.ts';
+import { Creations } from './creations.ts';
 import manifestSchema from '../shared/manifest.schema.json' with { type: 'json' };
 import pkg from '../package.json' with { type: 'json' };
 
@@ -37,7 +39,7 @@ export async function createApp(o: Options) {
   const settings = new Settings(db, env);
   const content = new Content(db, o.builtin ?? path.join(ROOT, 'content'), o.data, manifestSchema);
   content.scan();
-  const time = new ScreenTime(db), live = new Live(), lock = new Lockout(db), backups = new Backups(db, settings, o.data);
+  const time = new ScreenTime(db), live = new Live(), library = new Library(o.data, env.KIWIX_DIR || '/usr/local/bin'), creations = new Creations(db, o.data), lock = new Lockout(db), backups = new Backups(db, settings, o.data);
 
   const app = Fastify({
     logger: o.quiet ? false : {
@@ -50,10 +52,14 @@ export async function createApp(o: Options) {
     bodyLimit: 1024 * 1024,
   });
 
+  content.books = () => library.books.map((b) => library.manifest(b));
+  /** Reads the books again, then the content list, then tells open portals. */
+  const readBooks = async () => { await library.refresh(); content.scan(); ctx.refresh(); };
+
   // --- shared context
   const key = crypto.randomBytes(32); // content links do not outlive a restart; the portal asks for a new one
   const ctx = {
-    app, db, settings, content, time, live, lock, backups, now, env, data: o.data,
+    app, db, settings, content, library, creations, readBooks, time, live, lock, backups, now, env, data: o.data,
     paused: () => settings.raw('paused') === 'true',
     setupNeeded: () => !db.get('SELECT 1 FROM parents'),
     setupCode: () => {
@@ -137,7 +143,7 @@ export async function createApp(o: Options) {
       if (!k || k.device.id !== req.device.id) return refuse(reply, 401, 'Pick who you are first.', { code: 'kid' });
       req.kid = k;
       // Out of time: only the clock, signing out, and a short moment to finish saving.
-      if (/^\/api\/kid\/(me|live|signout)$/.test(p) || (p === '/api/kid/save' && time.recent(k.profile.id, now()))) return;
+      if (/^\/api\/kid\/(me|live|signout)$/.test(p) || (/^\/api\/kid\/(save|creation)$/.test(p) && time.recent(k.profile.id, now()))) return;
       if (!ctx.state(k.profile).allowed) return refuse(reply, 403, 'FamNet is resting right now.', { code: 'time' });
       return;
     }
@@ -182,7 +188,9 @@ export async function createApp(o: Options) {
       const js = (x: unknown) => JSON.stringify(x).replace(/</g, '\\u003c');
       return reply.header('cache-control', 'no-store').type('text/javascript').send(sdk.replace('/*STATE*/{}', () => js(store)).replace('/*THEME*/{}', () => js(look)));
     }
-    return sendFile(req, reply, item.dir, rel || item.entry, `<script src="${base}__famnet.js"></script>`);
+    const inject = `<script src="${base}__famnet.js"></script>`, book = item.source === 'zim' ? library.get(id) : null;
+    if (item.source === 'zim') return book ? library.send(req, reply, book, req.raw.url!.slice(`/c/${sig}/${id}/`.length), base, inject) : refuse(reply, 404, 'Not found.');
+    return sendFile(req, reply, item.dir, rel || item.entry, inject);
   });
 
   /** Serves one file inside root. Links that lead outside are refused even if they appear after the scan. */
@@ -222,13 +230,14 @@ export async function createApp(o: Options) {
     return page(req, reply, readDevice(req) ? 'portal' : 'enroll');
   });
 
+  void readBooks(); // the reader starts in the background; books appear when it is ready
   publicRoutes(ctx); kidRoutes(ctx); adminRoutes(ctx, sendFile);
 
   // The clock runs here, so a silent or stopped client still gets cut off.
   const tick = setInterval(() => live.each((c) => { if (!kidSession(c.sessionId)) c.ws.close(4001, 'revoked'); else ctx.pushState(c); }), 2000);
-  const daily = setInterval(() => backups.auto(now()), 3600_000);
-  backups.auto(now());
-  app.addHook('onClose', async () => { clearInterval(tick); clearInterval(daily); live.each((c) => c.ws.terminate()); db.close(); });
+  const daily = setInterval(() => { backups.auto(now()); creations.sweep(now()); }, 3600_000);
+  backups.auto(now()); creations.sweep(now());
+  app.addHook('onClose', async () => { clearInterval(tick); clearInterval(daily); live.each((c) => c.ws.terminate()); await library.close(); db.close(); });
   return { app, ctx };
 }
 export type Ctx = Awaited<ReturnType<typeof createApp>>['ctx'];

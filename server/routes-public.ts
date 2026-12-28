@@ -49,6 +49,7 @@ export function publicRoutes(ctx: Ctx) {
     const code = sha(cleanCode(req.body.code));
     const row = db.get<{ name: string; profile_ids: string }>('SELECT name, profile_ids FROM enroll_codes WHERE code = ? AND expires > ?', code, now());
     if (!row) throw new UserError("That code didn't work. Codes last 10 minutes and work once.");
+    if (req.body.client && !settings.raw('appPin')) { keys.forEach((k) => lock.clear(k)); throw new UserError('Set a parent PIN first: FamNet Admin, Devices, Laptop app. Then use this code again.'); }
     const t = token(), kind = req.body.client ? 'client' : 'browser';
     db.tx(() => {
       db.run('DELETE FROM enroll_codes WHERE code = ? OR expires < ?', code, now());

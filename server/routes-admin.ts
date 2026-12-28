@@ -10,6 +10,7 @@ import { UserError, type ContentOverrides } from './content.ts';
 import { cleanCode, hashSecret, sha, shortCode, token } from './crypto.ts';
 import { originOf, whereFrom } from './net.ts';
 import { dayOf, settingsOf, type Profile } from './time.ts';
+import { APP_FILES, cleanOptions, releaseUrl, type DeviceOptions } from './laptop.ts';
 import { checkPassword } from './routes-public.ts';
 
 const minutes = { type: 'integer', minimum: 0, maximum: 1440 };
@@ -28,7 +29,7 @@ const PROFILE = { type: 'object', required: ['nickname', 'avatar', 'birthday', '
 const okProfile = new Ajv({ allErrors: true, allowUnionTypes: true }).compile<ProfileBody>(PROFILE);
 
 export function adminRoutes(ctx: Ctx, sendFile: SendFile) {
-  const { app, db, settings, content, time, live, backups, now } = ctx;
+  const { app, db, settings, content, library, creations, readBooks, time, live, backups, now } = ctx;
   const profile = (id: string) => { const p = ctx.profile(Number(id)); if (!p) throw Object.assign(new Error('That profile no longer exists.'), { statusCode: 404 }); return p; };
   type Id = { Params: { id: string } };
 
@@ -80,10 +81,10 @@ export function adminRoutes(ctx: Ctx, sendFile: SendFile) {
     const p = profile(req.params.id); if (!GROUPS.some((g) => g.id === req.query.group)) throw new UserError('Pick an age group.');
     return previewMove(p.group_id, req.query.group, JSON.parse(p.overrides));
   });
-  app.delete<Id>('/api/admin/profiles/:id', (req) => { const p = profile(req.params.id); live.drop((c) => c.profileId === p.id, 'signedout'); db.run('DELETE FROM profiles WHERE id = ?', p.id); return { ok: true }; });
+  app.delete<Id>('/api/admin/profiles/:id', (req) => { const p = profile(req.params.id); live.drop((c) => c.profileId === p.id, 'signedout'); db.run('DELETE FROM profiles WHERE id = ?', p.id); creations.forget(p.id); return { ok: true }; });
   app.get<Id>('/api/admin/profiles/:id/export', (req, reply) => {
     const { secret: _, ...p } = profile(req.params.id), all = (t: string) => db.all(`SELECT * FROM ${t} WHERE profile_id = ?`, p.id);
-    return reply.header('content-disposition', `attachment; filename="famnet-profile-${p.id}.json"`).send({ profile: { ...p, overrides: JSON.parse(p.overrides) }, screenTime: all('usage'), extraTime: all('bonus'), recentlyOpened: all('opens'), favorites: all('favorites'), saves: all('saves') });
+    return reply.header('content-disposition', `attachment; filename="famnet-profile-${p.id}.json"`).send({ profile: { ...p, overrides: JSON.parse(p.overrides) }, screenTime: all('usage'), extraTime: all('bonus'), recentlyOpened: all('opens'), favorites: all('favorites'), creations: all('creations'), saves: all('saves') });
   });
 
   // --- time, right now
@@ -99,24 +100,42 @@ export function adminRoutes(ctx: Ctx, sendFile: SendFile) {
     for (const p of ids) db.run('INSERT OR IGNORE INTO device_profiles SELECT ?, id FROM profiles WHERE id = ?', id, p);
     db.run('DELETE FROM kid_sessions WHERE device_id = ? AND profile_id NOT IN (SELECT profile_id FROM device_profiles WHERE device_id = ?)', id, id);
   });
-  const deviceBody = { schema: { body: { type: 'object', required: ['name', 'profileIds'], additionalProperties: false, properties: { name: { type: 'string', minLength: 1, maxLength: 40 }, profileIds: { type: 'array', maxItems: 50, items: { type: 'integer' } } } } } };
-  app.get('/api/admin/devices', () => db.all<{ id: number; name: string; kind: string; created: number; last_seen: number | null }>('SELECT id, name, kind, created, last_seen FROM devices WHERE revoked IS NULL ORDER BY last_seen DESC')
-    .map((d) => ({ ...d, profileIds: db.all<{ profile_id: number }>('SELECT profile_id FROM device_profiles WHERE device_id = ?', d.id).map((r) => r.profile_id) })));
+  const deviceBody = { schema: { body: { type: 'object', required: ['name', 'profileIds'], additionalProperties: false, properties: { name: { type: 'string', minLength: 1, maxLength: 40 }, profileIds: { type: 'array', maxItems: 50, items: { type: 'integer' } }, options: { type: 'object', additionalProperties: false, properties: { startup: { type: 'boolean' }, fullscreen: { type: 'boolean' }, locked: { type: 'boolean' } } } } } } };
+  app.get('/api/admin/devices', () => db.all<{ id: number; name: string; kind: string; created: number; last_seen: number | null; options: string; client: string | null }>('SELECT id, name, kind, created, last_seen, options, client FROM devices WHERE revoked IS NULL ORDER BY last_seen DESC')
+    .map((d) => ({ ...d, options: cleanOptions(JSON.parse(d.options)), appVersion: d.client?.split(' ')[0] ?? null, client: undefined, profileIds: db.all<{ profile_id: number }>('SELECT profile_id FROM device_profiles WHERE device_id = ?', d.id).map((r) => r.profile_id) })));
   app.post<{ Body: { name: string; profileIds: number[] } }>('/api/admin/devices/code', deviceBody, async (req) => {
     const code = shortCode(), expires = now() + 600_000, url = `${originOf(req, settings)}/enroll#${code}`;
     db.run('INSERT INTO enroll_codes VALUES (?, ?, ?, ?)', sha(cleanCode(code)), req.body.name.trim(), JSON.stringify(req.body.profileIds), expires);
     return { code: `${code.slice(0, 4)}-${code.slice(4)}`, expires, url, qr: await QRCode.toString(url, { type: 'svg', margin: 0, errorCorrectionLevel: 'M' }) };
   });
-  app.put<Id & { Body: { name: string; profileIds: number[] } }>('/api/admin/devices/:id', deviceBody, (req) => { db.run('UPDATE devices SET name = ? WHERE id = ?', req.body.name.trim(), Number(req.params.id)); setProfiles(Number(req.params.id), req.body.profileIds); return { ok: true }; });
+  app.put<Id & { Body: { name: string; profileIds: number[]; options?: Partial<DeviceOptions> } }>('/api/admin/devices/:id', deviceBody, (req) => { db.run('UPDATE devices SET name = ? WHERE id = ?', req.body.name.trim(), Number(req.params.id)); if (req.body.options) db.run('UPDATE devices SET options = ? WHERE id = ?', JSON.stringify(cleanOptions(req.body.options)), Number(req.params.id)); setProfiles(Number(req.params.id), req.body.profileIds); return { ok: true }; });
   app.delete<Id>('/api/admin/devices/:id', (req) => {
     const id = Number(req.params.id);
     db.tx(() => { db.run('UPDATE devices SET revoked = ? WHERE id = ?', now(), id); db.run('DELETE FROM kid_sessions WHERE device_id = ?', id); });
     live.drop((c) => c.deviceId === id, 'revoked'); return { ok: true };
   });
 
+  // --- the laptop app
+  app.get('/api/admin/app', () => ({ pinSet: !!settings.raw('appPin'), version: VERSION, files: APP_FILES ? Object.keys(APP_FILES).map((name) => ({ name, url: releaseUrl(REPO, VERSION, name) })) : null, releases: `https://github.com/${REPO}/releases/latest` }));
+  app.put<{ Body: { pin: string } }>('/api/admin/app/pin', { schema: { body: { type: 'object', required: ['pin'], additionalProperties: false, properties: { pin: { type: 'string', maxLength: 20 } } } } }, async (req) => {
+    if (!/^\d{6,12}$/.test(req.body.pin)) throw new UserError('Use 6 to 12 numbers.');
+    if (/^(\d)\1+$/.test(req.body.pin) || '01234567890123456789'.includes(req.body.pin) || '98765432109876543210'.includes(req.body.pin)) throw new UserError('That one is too easy to guess.');
+    settings.putRaw('appPin', await hashSecret(req.body.pin)); return { ok: true };
+  });
+
+  // --- books
+  app.get('/api/admin/library', () => ({ available: library.available, books: library.books.map((b) => ({ id: b.id, title: b.title, description: b.description, file: b.file, size: b.size, date: b.date, articles: b.articles, older: b.older.length, checked: library.checked(b) })), problems: library.problems, download: library.download }));
+  app.get<{ Querystring: { q?: string } }>('/api/admin/library/catalog', (req) => library.catalog(String(req.query.q ?? '').trim().slice(0, 80)));
+  app.post<{ Body: { key: string } }>('/api/admin/library/download', { schema: { body: { type: 'object', required: ['key'], properties: { key: { type: 'string', maxLength: 200 } } } } }, async (req) => {
+    if (!library.available) throw new UserError('This FamNet was started without the Kiwix reader, so it cannot open books.');
+    await library.fetch(req.body.key, () => { content.scan(); ctx.refresh(); }); return { ok: true };
+  });
+  app.delete('/api/admin/library/download', () => { library.cancel(); return { ok: true }; });
+  app.get<Id>('/api/admin/library/icon/:id', (req, reply) => { const b = library.get(req.params.id); return b?.icon ? reply.type('image/png').send(b.icon) : reply.code(404).send({ error: 'Not found.' }); });
+
   // --- content
   app.get('/api/admin/content', () => content.all());
-  app.post('/api/admin/content/scan', () => { content.scan(); ctx.refresh(); return content.all(); });
+  app.post('/api/admin/content/scan', async () => { await readBooks(); return content.all(); });
   app.post('/api/admin/content/upload', { bodyLimit: 8 * 2 ** 30 }, async (req) => {
     const max = settings.get('maxUploadMb') * 2 ** 20, f = await req.file({ limits: { fileSize: max } }), tmp = content.tmpFile();
     if (!f) throw new UserError('Choose a zip file.');
@@ -142,7 +161,7 @@ export function adminRoutes(ctx: Ctx, sendFile: SendFile) {
     }
     ctx.refresh(); return { ok: true };
   });
-  app.delete<Id>('/api/admin/content/:id', (req) => { content.remove(req.params.id); ctx.refresh(); return { ok: true }; });
+  app.delete<Id>('/api/admin/content/:id', async (req) => { if (content.sourceOf(req.params.id) === 'zim') { await library.remove(req.params.id); db.run('DELETE FROM content WHERE id = ?', req.params.id); content.scan(); } else content.remove(req.params.id); ctx.refresh(); return { ok: true }; });
   app.get<Id>('/api/admin/content/:id/preview', (req) => { const i = content.get(req.params.id); if (!i) throw new UserError('That item is missing or has a problem.'); return { base: ctx.link('p', req.parent!.session, i.id), entry: i.entry, title: i.title, size: i.size ?? null, thumb: i.thumb ?? null }; });
 
   // --- settings, accounts, backups
@@ -181,7 +200,7 @@ export function adminRoutes(ctx: Ctx, sendFile: SendFile) {
   app.get('/api/admin/backups', () => backups.list());
   app.post('/api/admin/backups', () => { backups.make(`${dayOf(now())}-manual-${token().slice(0, 6).replace(/\W/g, 'x')}`); return backups.list(); });
   app.get<{ Params: { name: string } }>('/api/admin/backups/:name', (req, reply) => { backups.file(req.params.name); reply.header('content-disposition', `attachment; filename="${req.params.name}"`); return sendFile(req, reply, backups.dir, req.params.name); });
-  const afterRestore = () => { live.drop(() => true, 'signedout'); content.scan(); return { ok: true }; };
+  const afterRestore = async () => { live.drop(() => true, 'signedout'); await readBooks(); return { ok: true }; };
   app.post<{ Params: { name: string } }>('/api/admin/backups/:name/restore', (req) => { backups.restore(backups.file(req.params.name)); return afterRestore(); });
   app.post('/api/admin/backups/upload', { bodyLimit: 2 ** 31 }, async (req) => {
     const f = await req.file({ limits: { fileSize: 2 ** 31 } }), tmp = content.tmpFile(); if (!f) throw new UserError('Choose a backup file.');

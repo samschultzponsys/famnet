@@ -7,14 +7,14 @@ canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
 .set{display:flex;gap:6px;padding:8px;background:#fff;border-radius:22px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
 button{width:46px;height:46px;border:0;padding:0;border-radius:15px;background:none;display:grid;place-items:center;cursor:pointer;color:#241a4d}
 button:focus-visible{outline:3px solid #6c55d8;outline-offset:1px}button[aria-pressed=true]{background:#e4defc}.c i{width:28px;height:28px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15);transition:transform .15s}.c[aria-pressed=true] i{transform:scale(1.25)}
-.sz i{border-radius:50%;background:#241a4d}@media(max-width:560px){button{width:42px;height:42px}.set{gap:2px;padding:6px}}
+#keep{background:#6c55d8;color:#fff}#say{position:absolute;left:50%;top:18px;transform:translateX(-50%);padding:12px 20px;border-radius:99px;background:#fff;color:#241a4d}#say:empty{display:none}.sz i{border-radius:50%;background:#241a4d}@media(max-width:560px){button{width:42px;height:42px}.set{gap:2px;padding:6px}}
 </style></head><body><canvas aria-label="Drawing area"></canvas>
 <div class="tools"><div class="set" id="col" role="group" aria-label="Color"></div><div class="set" id="n" role="group" aria-label="Mirrors"></div><div class="set" id="sz" role="group" aria-label="Line size"></div>
-<div class="set"><button id="undo" aria-label="Undo"><svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M8 5 4 9l4 4"/><path d="M4 9h10a5.500 5.500 0 0 1 0 11H9"/></svg></button><button id="new" aria-label="Start over"><svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M6 3.500h8L19 8.500V20.500H6z"/><path d="M12.500 11v6M9.500 14h6"/></svg></button></div></div>
+<div class="set"><button id="undo" aria-label="Undo"><svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M8 5 4 9l4 4"/><path d="M4 9h10a5.500 5.500 0 0 1 0 11H9"/></svg></button><button id="new" aria-label="Start over"><svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M6 3.500h8L19 8.500V20.500H6z"/><path d="M12.500 11v6M9.500 14h6"/></svg></button><button id="keep" aria-label="Keep in My Stuff" title="Keep in My Stuff"><svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/></svg></button></div></div><div id="say" role="status"></div>
 <script>
 const cv = document.querySelector('canvas'), c = cv.getContext('2d'), $ = (i) => document.getElementById(i);
 const COL = ['#ffffff', '#ff7eb0', '#ff8a5c', '#ffd166', '#6ee7b7', '#5cc8ff', '#a78bfa'];
-let s = { col: '#ffd166', n: 6, sz: .012 }, lines = [], undone = null, cur = new Map(), W, H, M, dirty = false;
+let s = { col: '#ffd166', n: 6, sz: .012 }, lines = [], undone = null, slot = null, cur = new Map(), W, H, M, dirty = false;
 const set = (box, vals, key, html, label) => { box.innerHTML = ''; vals.forEach((v, i) => { const b = document.createElement('button'); b.className = key === 'col' ? 'c' : 'sz'; b.innerHTML = html(v, i); b.setAttribute('aria-label', label(v, i)); b.setAttribute('aria-pressed', s[key] === v); b.onclick = () => { s[key] = v; [...box.children].forEach((x) => x.setAttribute('aria-pressed', x === b)); if (key === 'n' && !lines.length) all(); }; box.append(b); }); };
 set($('col'), COL, 'col', (v) => `<i style="background:${v}"></i>`, (v, i) => ['White', 'Pink', 'Orange', 'Yellow', 'Green', 'Blue', 'Purple'][i]);
 set($('n'), [2, 6, 12], 'n', (v) => `<svg width="30" height="30" viewBox="-15 -15 30 30">${Array.from({ length: v }, (_, i) => `<ellipse rx="${v > 6 ? 1.6 : v > 2 ? 2.6 : 5}" ry="5.500" cy="-7.500" fill="#6c55d8" transform="rotate(${i * 360 / v + (v === 2 ? 90 : 0)})"/>`).join('')}</svg>`, (v) => `${v} mirrors`);
@@ -29,9 +29,11 @@ cv.onpointerdown = (e) => { cv.setPointerCapture(e.pointerId); const l = { ...s,
 cv.onpointermove = (e) => { const l = cur.get(e.pointerId); if (!l) return; for (const x of e.getCoalescedEvents?.() ?? [e]) { const q = at(x), o = l.p[l.p.length - 1]; if (Math.hypot(q[0] - o[0], q[1] - o[1]) > .006) { l.p.push(q); seg(l, l.p.length - 1); } } };
 cv.onpointerup = cv.onpointercancel = (e) => { cur.delete(e.pointerId); dirty = true; };
 $('undo').onclick = () => { if (undone) { lines = undone; undone = null; } else lines.pop(); all(); dirty = true; };
-$('new').onclick = () => { if (!lines.length) return; undone = lines; lines = []; all(); dirty = true; }; // Undo brings it back
+$('new').onclick = () => { if (!lines.length) return; undone = lines; lines = []; slot = null; all(); dirty = true; }; // Undo brings it back
 const store = async () => { if (!dirty) return; dirty = false; let keep = lines; while (JSON.stringify(keep).length > 240000) keep = keep.slice(1); try { await famnet.save('picture', keep); } catch { dirty = true; } };
 setInterval(store, 4000); window.famnet?.onPause(store); document.addEventListener('visibilitychange', store);
 addEventListener('resize', size); size();
-window.famnet?.load('picture').then((l) => { if (Array.isArray(l) && !lines.length) { lines = l; all(); } }).catch(() => {});
+let hush; const say = (t) => { clearTimeout(hush); $('say').textContent = t; hush = setTimeout(() => ($('say').textContent = ''), 2600); };
+$('keep').onclick = async () => { if (!lines.length) return say('Draw something first!'); try { slot ??= Math.random().toString(36).slice(2, 12); await window.famnet?.save(`art-${slot}`, lines); await window.famnet?.saveImage(cv, { title: 'Mirror picture', slot }); say('It’s in My Stuff!'); } catch (e) { say(e.message); } };
+(async () => { const s = window.famnet?.opened, kept = s ? await famnet.load(`art-${s}`).catch(() => null) : null; if (kept) slot = s; return kept ?? window.famnet?.load('picture'); })().then((l) => { if (Array.isArray(l) && !lines.length) { lines = l; all(); } }).catch(() => {});
 </script></body></html>

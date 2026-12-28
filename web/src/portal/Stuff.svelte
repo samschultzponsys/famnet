@@ -1,0 +1,30 @@
+<script lang="ts">
+  // Everything a kid keeps: pictures they made, then the things they gave a heart.
+  import type { Snippet } from 'svelte'; import { api } from '../lib/api.ts'; import Icon from '../lib/Icon.svelte'; import { young } from './copy.ts';
+  type Art = { id: number; title: string; at: number; made: string | null; from: string | null; slot: string | null };
+  let { look, arts, favorites, grid, open, say }: { look: string; arts: boolean; favorites: any[]; grid: Snippet<[any[]]>; open: (id: string, slot: string | null) => void; say: (t: string) => void } = $props();
+  let list = $state<Art[] | null>(null), big = $state<Art | null>(null), gone = $state<Art | null>(null), box = $state<HTMLDialogElement>(), t: ReturnType<typeof setTimeout>;
+  const little = $derived(young(look)), src = (a: Art) => `/api/kid/creations/${a.id}/image?v=${a.at}`, when = (at: number) => { const d = new Date(at), days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(at).setHours(0, 0, 0, 0)) / 864e5); return days <= 0 ? 'Today' : days === 1 ? 'Yesterday' : d.toLocaleDateString([], { month: 'long', day: 'numeric' }); };
+  const load = () => api('kid/creations').then((r) => (list = r)).catch((e) => { list = []; say(e.message); });
+  $effect(() => { if (arts) load(); });
+  $effect(() => { if (big) box?.showModal(); });
+  async function out(a: Art) { big = null; try { await api(`kid/creations/${a.id}`, 'DELETE'); list = list!.filter((x) => x.id !== a.id); gone = a; clearTimeout(t); t = setTimeout(() => (gone = null), 9000); } catch (e) { say((e as Error).message); } }
+  async function back() { const a = gone!; gone = null; await api(`kid/creations/${a.id}/restore`, 'POST', {}).catch(() => {}); load(); }
+</script>
+{#if arts}<section>{#if !little}<h2>Things you made</h2>{/if}
+  {#if list?.length}<ul class="wall {look}">{#each list as a (a.id)}<li><button onclick={() => (big = a)} aria-label="{a.title}, {when(a.at)}"><img src={src(a)} alt="" loading="lazy" /></button></li>{/each}</ul>
+  {:else if list}<p class="none">{little ? 'Make a picture and press the star. It lands here!' : 'Press Keep in any Studio tool and your work lands here.'}</p>{/if}</section>{/if}
+{#if favorites.length || !arts}<section>{#if !little && arts}<h2>Favorites</h2>{/if}{#if favorites.length}{@render grid(favorites)}{:else}<p class="none">{little ? 'Tap a heart to keep something here.' : 'Tap the heart on anything you like and it stays here.'}</p>{/if}</section>{/if}
+{#if gone}<div class="undo" role="status">{little ? 'All gone!' : 'Taken out'}<button onclick={back}>Bring it back</button></div>{/if}
+{#if big}{@const a = big}<dialog bind:this={box} class={look} onclose={() => (big = null)} onclick={(e) => { if (e.target === box) big = null; }} aria-label={a.title}>
+  <button class="x" onclick={() => (big = null)} aria-label="Close"><Icon name="x" size={24} weight={2.2} /></button><img src={src(a)} alt={a.title} />
+  <footer><div><b>{a.title}</b><span>{when(a.at)}{a.made && a.made !== a.title ? `, ${a.made}` : ''}</span></div>{#if a.from}<button class="pri" onclick={() => open(a.from!, a.slot)}><Icon name="studio" size={20} />{little ? 'Open' : 'Open and change'}</button>{/if}<button class="bin" onclick={() => out(a)} aria-label="Take it out of My Stuff"><Icon name="trash" size={22} /></button></footer>
+</dialog>{/if}
+<style>
+  section { margin-bottom: 38px } h2 { font-size: 1.12rem; font-weight: 650; margin-bottom: 14px } .none { color: var(--soft); line-height: 1.5 } :global(.little) .none { font-size: 1.25rem; color: var(--ink); text-align: center; padding: 5vh 0 } :global(.little.dark) .none { color: #fff }
+  .wall { columns: 240px; column-gap: 18px } .wall li { break-inside: avoid; margin-bottom: 18px } .wall button { display: block; width: 100%; padding: 8px; background: #fff; border-radius: calc(var(--r) * .5); box-shadow: 0 6px 18px -6px rgb(10 30 50 / .35), 0 0 0 1px var(--line); transition: translate .18s, rotate .18s } .wall button:hover { translate: 0 -4px } .wall img { display: block; width: 100%; border-radius: calc(var(--r) * .5 - 6px) } .g3 li:nth-child(odd) button, .g6 li:nth-child(odd) button { rotate: -1.2deg } .g3 li:nth-child(3n) button, .g6 li:nth-child(3n) button { rotate: 1.4deg }
+  dialog { position: fixed; margin: auto; border: 0; padding: 14px; max-width: min(960px, calc(100vw - 20px)); max-height: calc(100dvh - 20px); border-radius: calc(var(--r) * .6 + 8px); background: var(--card); color: var(--ink); box-shadow: 0 30px 80px rgb(0 10 30 / .5); overflow: hidden } dialog[open] { display: flex; flex-direction: column; gap: 14px } dialog::backdrop { background: rgb(8 16 34 / .7) } dialog > img { min-height: 0; max-height: 70dvh; max-width: 100%; object-fit: contain; border-radius: 12px; background: #fff }
+  .x { position: absolute; right: 22px; top: 22px; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: #fff; color: #17283a; box-shadow: 0 2px 10px rgb(0 0 0 / .25) } footer { display: flex; align-items: center; gap: 12px } footer div { flex: 1; min-width: 0 } footer b, footer span { display: block } footer b { font-weight: 650 } footer span { color: var(--soft); font-size: .92rem }
+  footer button { min-height: 48px; min-width: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 9px; border-radius: calc(var(--r) * .7) } .pri { background: var(--accent); color: var(--on); font-weight: 600; padding: 0 20px } .bin { color: var(--soft) } .bin:hover { background: color-mix(in srgb, var(--ink) 8%, transparent) }
+  .undo { position: fixed; z-index: 40; left: 50%; translate: -50% 0; bottom: calc(110px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 14px; padding: 9px 10px 9px 22px; border-radius: 99px; background: var(--ink); color: var(--bg); font-weight: 600 } .undo button { min-height: 40px; padding: 0 16px; border-radius: 99px; background: var(--bg); color: var(--ink); font-weight: 600 } @media (max-width: 760px) { .wall { columns: 150px; column-gap: 12px } .wall li { margin-bottom: 12px } }
+</style>
