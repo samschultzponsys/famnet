@@ -1,0 +1,6 @@
+#!/bin/sh
+# Runs as a normal login. If the app dies it comes straight back; nothing else is ever on screen.
+export ELECTRON_ENABLE_LOGGING=1 FAMNET_URL=http://127.0.0.1:4100 KIOSK=1 WLR_RENDERER=pixman WLR_NO_HARDWARE_CURSORS=1
+n=0
+while [ $n -lt 5 ]; do n=$((n+1)); echo "SESSION run=$n tty=$(tty) id=$XDG_SESSION_ID type=$XDG_SESSION_TYPE ctx=$(cat /proc/self/attr/current | tr -d '\0')" >> $HOME/session.log
+cage -- /opt/electron/electron --ozone-platform=wayland --disable-gpu /opt/spike/client >> $HOME/session.log 2>&1; sleep 1; done

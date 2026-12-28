@@ -1,0 +1,4 @@
+<div id="p" style="width:400px;height:300px"></div>
+<script>window.RufflePlayer = { config: { publicPath: '/players/ruffle/', autoplay: 'on', splashScreen: false, unmuteOverlay: 'hidden', allowNetworking: 'internal' } };</script>
+<script src="/players/ruffle/ruffle.js"></script>
+<script>addEventListener('load', async () => { const pl = window.RufflePlayer.newest().createPlayer(); pl.style.cssText = 'width:400px;height:300px'; p.append(pl); await pl.load({ url: new URL('test.swf', location).href }); document.title = 'loaded'; });</script>

@@ -1,0 +1,11 @@
+<h1>speech</h1><pre id="r"></pre><audio id="a" src="hello.wav"></audio>
+<script>
+const o = {}; const show = () => r.textContent = JSON.stringify(o);
+setTimeout(() => {
+  const v = speechSynthesis.getVoices(); o.voices = v.length; o.sample = v.filter((x) => /^en/.test(x.lang)).slice(0, 3).map((x) => x.name);
+  const u = new SpeechSynthesisUtterance('Hello from the browser speech engine'); const t = performance.now();
+  for (const e of ['start', 'end', 'error', 'boundary']) u['on' + e] = (x) => { o[e] = Math.round(performance.now() - t) + (x.error || ''); show(); };
+  speechSynthesis.speak(u); show();
+}, 2000);
+setTimeout(() => { a.onended = () => { o.wav = 'played ' + a.duration.toFixed(1) + 's'; show(); }; a.play().catch((e) => { o.wav = e.name; show(); }); }, 9000);
+</script>

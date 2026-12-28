@@ -1,0 +1,8 @@
+[terminal]
+vt = 1
+[initial_session]
+command = "/usr/local/bin/famnet-session"
+user = "kid"
+[default_session]
+command = "agreety --cmd /bin/bash"
+user = "greetd"

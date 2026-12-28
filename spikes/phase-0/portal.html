@@ -1,0 +1,43 @@
+<!DOCTYPE html><meta charset="utf-8"><title>FamNet spike</title>
+<style>body{margin:0;font:16px sans-serif}nav{padding:8px;background:#234;color:#fff}nav *{margin-right:8px}iframe{border:0;width:100vw;height:calc(100vh - 50px)}</style>
+<nav><button id="back">Back</button><button id="fwd">Forward</button><button id="re">Refresh</button><button id="home">Home</button><span id="where"></span></nav>
+<main id="main"></main>
+<script>
+const ids = ['html5', 'site', 'flash', 'director', 'hostile', 'speech'];
+let frame, cur, base, seq = 0;
+const go = (u) => { history.pushState(null, '', u); route(); };
+async function route() {
+  const m = /^\/site\/([\w-]+)\/?(.*)$/.exec(location.pathname);
+  where.textContent = location.pathname;
+  if (!m) { seq++; cur = frame = null; main.innerHTML = '<h1>Home</h1>' + ids.map((i) => `<p><a href="/site/${i}/">${i}</a>`).join(''); return; }
+  cur = m[1]; const mine = ++seq; frame = null;
+  const r = await (await fetch('/api/launch?id=' + cur)).json();
+  if (mine !== seq) return;           // a newer navigation won
+  base = r.base;
+  // New element with src set before insertion: the first load adds no history entry.
+  frame = document.createElement('iframe');
+  frame.sandbox = 'allow-scripts'; frame.allow = 'autoplay; fullscreen'; frame.src = base + m[2] + location.hash;
+  main.replaceChildren(frame);
+}
+main.onclick = (e) => { const a = e.target.closest('a'); if (a) { e.preventDefault(); go(a.getAttribute('href')); } };
+back.onclick = () => history.back(); fwd.onclick = () => history.forward(); re.onclick = () => location.reload(); home.onclick = () => go('/');
+// Always rebuild the frame from the URL. Frame history entries do not survive a refresh, so never rely on them.
+addEventListener('popstate', route);
+const okKey = (k) => typeof k === 'string' && k.length > 0 && k.length <= 200;
+addEventListener('message', async (e) => {
+  if (!frame || e.source !== frame.contentWindow || e.origin !== 'null' || e.data?.famnet !== 1) return;
+  const d = e.data, id = cur, src = e.source, reply = (x) => src.postMessage({ famnet: 1, rid: d.rid, ...x }, '*');
+  if (d.type === 'go') {
+    if (typeof d.path === 'string' && /^[\w\-./]*(#[\w-]*)?$/.test(d.path) && !d.path.includes('..')) {
+      go(`/site/${id}/${d.path}`);
+    }
+  } else if (d.type === 'save' || d.type === 'store') {
+    const body = JSON.stringify({ kind: d.type, key: d.key, value: d.value });
+    if (!okKey(d.key) || body.length > 262144) return reply({ error: 'rejected' });
+    const r = await fetch('/api/save?id=' + id, { method: 'POST', body }); reply(r.ok ? { value: true } : { error: 'failed' });
+  } else if (d.type === 'load' && okKey(d.key)) {
+    reply({ value: await (await fetch(`/api/load?id=${id}&key=${encodeURIComponent(d.key)}`)).json() });
+  }
+});
+route();
+</script>
