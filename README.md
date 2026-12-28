@@ -102,4 +102,4 @@ To update, pull the new image and recreate the container. Admin shows a dot on t
 
 Node 24. `npm ci`, `npm run build`, `npm start`. Checks: `npm run typecheck`, `npm test`, `npm run e2e` (needs Chrome).
 
-[SPEC.md](SPEC.md) is the plan, [DEVLOG.md](DEVLOG.md) the working notes. FamNet is under the [Apache License 2.0](LICENSE). Third-party parts are listed in [THIRD-PARTY.md](THIRD-PARTY.md).
+[SPEC.md](SPEC.md) is the plan, [DEVLOG.md](DEVLOG.md) the working notes. **FamNet is not open source.** All rights reserved: no one may copy, use, change, share or sell it without written permission. See [LICENSE](LICENSE). Third-party parts are listed in [THIRD-PARTY.md](THIRD-PARTY.md).

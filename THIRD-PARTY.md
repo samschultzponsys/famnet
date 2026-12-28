@@ -1,6 +1,6 @@
 # Third-party software
 
-FamNet's own code is Apache-2.0. These packages and fonts ship with it. Full license texts are in each package under `node_modules` in the image. The image is built on Alpine Linux and includes Node.js (MIT), libstdc++ (GPL-3.0 with the GCC Runtime Library Exception) and su-exec (MIT).
+FamNet's own code is not open source: see LICENSE. The parts listed here belong to others and keep their own licenses. These packages and fonts ship with it. Full license texts are in each package under `node_modules` in the image. The image is built on Alpine Linux and includes Node.js (MIT), libstdc++ (GPL-3.0 with the GCC Runtime Library Exception) and su-exec (MIT).
 
 | Name | Version | License |
 |---|---|---|

@@ -20,7 +20,7 @@ The repo was created from a personal template, so `CLAUDE.md` (and probably `.cl
 |---|---|
 | Single container preferred | Keep it. Run `kiwix-serve` as a child process inside the same container, bound to localhost. |
 | Local, OIDC and passkey login | Parents/admin only. Kids use an enrolled device plus a profile (section 5). |
-| Apache-2.0 for personal projects | Keep it for our code. DirPlayer and Kiwix tools are GPL-3.0, so see section 13 before bundling either. |
+| Apache-2.0 for personal projects | **Owner decision:** not for this one. All rights reserved from 0.2 on. DirPlayer and Kiwix tools are GPL-3.0, so see section 13 before bundling either. |
 | Light and dark themes | Themes follow the kid's age group, with a per-kid override. Admin keeps normal light/dark. |
 | Version number visible and linked to the changelog | In Admin and the client's parent screen, not on kid pages. |
 | Auto-update where viable | Clients update through their own trusted code path, never through a kid-facing page. The updater is the only exception to the network filter. |
@@ -32,7 +32,7 @@ The repo was created from a personal template, so `CLAUDE.md` (and probably `.cl
 - Project: FamNet. Full spec in SPEC.md. Work one phase at a time.
 - This repo is PUBLIC. Never commit real names, kids' details, domains, IPs, tokens or third-party games.
 - Host: Cheetah. Bind path: /mnt/nvme2tbadata/dockerstatic/famnet-1
-- License: Apache-2.0 for our code. GPL components stay separate (SPEC.md section 13).
+- License: all rights reserved for our code. GPL components stay separate (SPEC.md section 13).
 - Kid sign-in uses enrolled devices and profiles; local/OIDC/passkey applies to parents only.
 ```
 
@@ -232,7 +232,7 @@ Each site or game is a folder in `/data/content`:
   "size": { "width": 960, "height": 640 },
   "input": ["mouse", "touch"],
   "saves": true,
-  "license": "Apache-2.0",
+  "license": "All rights reserved",
   "source": "FamNet"
 }
 ```
@@ -357,7 +357,7 @@ Locked mode on a normal desktop is a strong nudge, not a full lock: the desktop 
 ## 13. Licensing and content rules
 
 - **Never commit or ship third-party games, ROMs, Flash files, books or art without a license that allows it.** Most old Flash and Shockwave games are still copyrighted. The repo ships the engine, players and our own content. Each family adds the rest to its own server.
-- Keep GPL components separate from our Apache-2.0 code. **Owner decision:** dependencies are baked into the image. `kiwix-serve`, DirPlayer and js-dos ship as unmodified, separate programs, each pinned to a version, with its license and source link. Their code never goes in this repo or into our bundles.
+- Keep GPL components separate from our own code, which is all rights reserved. **Owner decision:** dependencies are baked into the image. `kiwix-serve`, DirPlayer and js-dos ship as unmodified, separate programs, each pinned to a version, with its license and source link. Their code never goes in this repo or into our bundles.
 - Record all third-party components in `NOTICE`.
 - Similar products inspired some features. Don't copy their names, text, artwork or site designs.
 
@@ -438,6 +438,6 @@ Outside sites, coding tools, multiplayer, more animals, family media, shareable 
 
 ## 17. Owner answers
 
-1. GPL components are baked into the image as separate programs. Our code stays Apache-2.0.
+1. GPL components are baked into the image as separate programs. Our code is all rights reserved.
 2. The laptops have normal desktops. FamNet is an app on them, with startup, fullscreen and locked options.
 3. Admin from outside the home is optional and off by default.
